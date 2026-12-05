@@ -3,7 +3,7 @@ package config
 import (
 	"errors"
 
-	conf "github.com/ElfAstAhe/go-service-template/pkg/config"
+	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -12,10 +12,10 @@ import (
 func bindFlags(flags *pflag.FlagSet, v *viper.Viper) error {
 	err := errors.Join(
 		// App
-		v.BindPFlag(conf.KeyAppEnv, flags.Lookup(conf.FlagAppEnv)),
-		v.BindPFlag(conf.KeyAppInitTimeout, flags.Lookup(conf.FlagAppInitTimeout)),
-		v.BindPFlag(conf.KeyAppStopTimeout, flags.Lookup(conf.FlagAppStopTimeout)),
-		v.BindPFlag(conf.KeyAppCloseTimeout, flags.Lookup(conf.FlagAppCloseTimeout)),
+		v.BindPFlag(libconf.KeyAppEnv, flags.Lookup(libconf.FlagAppEnv)),
+		v.BindPFlag(libconf.KeyAppInitTimeout, flags.Lookup(libconf.FlagAppInitTimeout)),
+		v.BindPFlag(libconf.KeyAppStopTimeout, flags.Lookup(libconf.FlagAppStopTimeout)),
+		v.BindPFlag(libconf.KeyAppCloseTimeout, flags.Lookup(libconf.FlagAppCloseTimeout)),
 		v.BindPFlag(keyAppNodeName, flags.Lookup(FlagAppNodeName)),
 		v.BindPFlag(keyAppMaxListLimit, flags.Lookup(FlagAppMaxListLimit)),
 		v.BindPFlag(keyAppTokenIssuer, flags.Lookup(FlagAppTokenIssuer)),
@@ -40,47 +40,47 @@ func bindFlags(flags *pflag.FlagSet, v *viper.Viper) error {
 		v.BindPFlag(keyDataTCTailInterval, flags.Lookup(FlagDataTCTailInterval)),
 		v.BindPFlag(keyDataTCTailCut, flags.Lookup(FlagDataTCTailCut)),
 		// Auth
-		v.BindPFlag(conf.KeyAuthJWTSecret, flags.Lookup(FlagAuthJWTSecret)),
-		v.BindPFlag(conf.KeyAuthJWTSigningMethod, flags.Lookup(FlagAuthJWTSigningMethod)),
-		v.BindPFlag(conf.KeyAuthAccessTokenTTL, flags.Lookup(FlagAuthAccessTokenTTL)),
-		v.BindPFlag(conf.KeyAuthRefreshTokenTTL, flags.Lookup(FlagAuthRefreshTokenTTL)),
-		v.BindPFlag(conf.KeyAuthRSAPrivateKeyPath, flags.Lookup(FlagAuthRSAPrivateKeyPath)),
-		v.BindPFlag(conf.KeyAuthMasterPasswordSalt, flags.Lookup(FlagAuthMasterPasswordSalt)),
+		v.BindPFlag(libconf.KeyAuthJWTSecret, flags.Lookup(FlagAuthJWTSecret)),
+		v.BindPFlag(libconf.KeyAuthJWTSigningMethod, flags.Lookup(FlagAuthJWTSigningMethod)),
+		v.BindPFlag(libconf.KeyAuthAccessTokenTTL, flags.Lookup(FlagAuthAccessTokenTTL)),
+		v.BindPFlag(libconf.KeyAuthRefreshTokenTTL, flags.Lookup(FlagAuthRefreshTokenTTL)),
+		v.BindPFlag(libconf.KeyAuthRSAPrivateKeyPath, flags.Lookup(FlagAuthRSAPrivateKeyPath)),
+		v.BindPFlag(libconf.KeyAuthMasterPasswordSalt, flags.Lookup(FlagAuthMasterPasswordSalt)),
 		// HTTP
-		v.BindPFlag(conf.KeyHTTPAddress, flags.Lookup(FlagHTTPAddress)),
-		v.BindPFlag(conf.KeyHTTPReadTimeout, flags.Lookup(FlagHTTPReadTimeout)),
-		v.BindPFlag(conf.KeyHTTPWriteTimeout, flags.Lookup(FlagHTTPWriteTimeout)),
-		v.BindPFlag(conf.KeyHTTPIdleTimeout, flags.Lookup(FlagHTTPIdleTimeout)),
-		v.BindPFlag(conf.KeyHTTPShutdownTimeout, flags.Lookup(FlagHTTPShutdownTimeout)),
-		v.BindPFlag(conf.KeyHTTPPrivateKeyPath, flags.Lookup(FlagHTTPPrivateKeyPath)),
-		v.BindPFlag(conf.KeyHTTPCertificatePath, flags.Lookup(FlagHTTPCertificatePath)),
-		v.BindPFlag(conf.KeyHTTPSecure, flags.Lookup(FlagHTTPSecure)),
-		v.BindPFlag(conf.KeyHTTPMaxRequestBodySize, flags.Lookup(FlagHTTPMaxRequestBodySize)),
+		v.BindPFlag(libconf.KeyHTTPAddress, flags.Lookup(FlagHTTPAddress)),
+		v.BindPFlag(libconf.KeyHTTPReadTimeout, flags.Lookup(FlagHTTPReadTimeout)),
+		v.BindPFlag(libconf.KeyHTTPWriteTimeout, flags.Lookup(FlagHTTPWriteTimeout)),
+		v.BindPFlag(libconf.KeyHTTPIdleTimeout, flags.Lookup(FlagHTTPIdleTimeout)),
+		v.BindPFlag(libconf.KeyHTTPShutdownTimeout, flags.Lookup(FlagHTTPShutdownTimeout)),
+		v.BindPFlag(libconf.KeyHTTPPrivateKeyPath, flags.Lookup(FlagHTTPPrivateKeyPath)),
+		v.BindPFlag(libconf.KeyHTTPCertificatePath, flags.Lookup(FlagHTTPCertificatePath)),
+		v.BindPFlag(libconf.KeyHTTPSecure, flags.Lookup(FlagHTTPSecure)),
+		v.BindPFlag(libconf.KeyHTTPMaxRequestBodySize, flags.Lookup(FlagHTTPMaxRequestBodySize)),
 		// gRPC
-		v.BindPFlag(conf.KeyGRPCAddress, flags.Lookup(FlagGRPCAddress)),
-		v.BindPFlag(conf.KeyGRPCMaxConnIdle, flags.Lookup(FlagGRPCMaxConnIdle)),
-		v.BindPFlag(conf.KeyGRPCMaxConnAge, flags.Lookup(FlagGRPCMaxConnAge)),
-		v.BindPFlag(conf.KeyGRPCMaxConnAgeGrace, flags.Lookup(FlagGRPCMaxConnAgeGrace)),
-		v.BindPFlag(conf.KeyGRPCTimeout, flags.Lookup(FlagGRPCTimeout)),
-		v.BindPFlag(conf.KeyGRPCKeepAliveTime, flags.Lookup(FlagGRPCKeepAliveTime)),
-		v.BindPFlag(conf.KeyGRPCKeepAliveTimeout, flags.Lookup(FlagGRPCKeepAliveTimeout)),
-		v.BindPFlag(conf.KeyGRPCShutdownTimeout, flags.Lookup(FlagGRPCShutdownTimeout)),
+		v.BindPFlag(libconf.KeyGRPCAddress, flags.Lookup(FlagGRPCAddress)),
+		v.BindPFlag(libconf.KeyGRPCMaxConnIdle, flags.Lookup(FlagGRPCMaxConnIdle)),
+		v.BindPFlag(libconf.KeyGRPCMaxConnAge, flags.Lookup(FlagGRPCMaxConnAge)),
+		v.BindPFlag(libconf.KeyGRPCMaxConnAgeGrace, flags.Lookup(FlagGRPCMaxConnAgeGrace)),
+		v.BindPFlag(libconf.KeyGRPCTimeout, flags.Lookup(FlagGRPCTimeout)),
+		v.BindPFlag(libconf.KeyGRPCKeepAliveTime, flags.Lookup(FlagGRPCKeepAliveTime)),
+		v.BindPFlag(libconf.KeyGRPCKeepAliveTimeout, flags.Lookup(FlagGRPCKeepAliveTimeout)),
+		v.BindPFlag(libconf.KeyGRPCShutdownTimeout, flags.Lookup(FlagGRPCShutdownTimeout)),
 		// Log
-		v.BindPFlag(conf.KeyLogLevel, flags.Lookup(FlagLogLevel)),
-		v.BindPFlag(conf.KeyLogFormat, flags.Lookup(FlagLogFormat)),
+		v.BindPFlag(libconf.KeyLogLevel, flags.Lookup(FlagLogLevel)),
+		v.BindPFlag(libconf.KeyLogFormat, flags.Lookup(FlagLogFormat)),
 		// DB
-		v.BindPFlag(conf.KeyDBDriver, flags.Lookup(FlagDBDriver)),
-		v.BindPFlag(conf.KeyDBDSN, flags.Lookup(FlagDBDSN)),
-		v.BindPFlag(conf.KeyDBMaxOpenConns, flags.Lookup(FlagDBMaxOpenConns)),
-		v.BindPFlag(conf.KeyDBMaxIdleConns, flags.Lookup(FlagDBMaxIdleConns)),
-		v.BindPFlag(conf.KeyDBConnMaxIdleLifetime, flags.Lookup(FlagDBMaxIdleLifetime)),
-		v.BindPFlag(conf.KeyDBConnTimeout, flags.Lookup(FlagDBConnTimeout)),
+		v.BindPFlag(libconf.KeyDBDriver, flags.Lookup(FlagDBDriver)),
+		v.BindPFlag(libconf.KeyDBDSN, flags.Lookup(FlagDBDSN)),
+		v.BindPFlag(libconf.KeyDBMaxOpenConns, flags.Lookup(FlagDBMaxOpenConns)),
+		v.BindPFlag(libconf.KeyDBMaxIdleConns, flags.Lookup(FlagDBMaxIdleConns)),
+		v.BindPFlag(libconf.KeyDBConnMaxIdleLifetime, flags.Lookup(FlagDBMaxIdleLifetime)),
+		v.BindPFlag(libconf.KeyDBConnTimeout, flags.Lookup(FlagDBConnTimeout)),
 		// Telemetry
-		v.BindPFlag(conf.KeyTelemetryEnabled, flags.Lookup(FlagTelemetryEnabled)),
-		v.BindPFlag(conf.KeyTelemetryExporterEndpoint, flags.Lookup(FlagTelemetryExporterEndpoint)),
-		v.BindPFlag(conf.KeyTelemetryServiceName, flags.Lookup(FlagTelemetryServiceName)),
-		v.BindPFlag(conf.KeyTelemetrySampleRate, flags.Lookup(FlagTelemetrySampleRate)),
-		v.BindPFlag(conf.KeyTelemetryTimeout, flags.Lookup(FlagTelemetryTimeout)),
+		v.BindPFlag(libconf.KeyTelemetryEnabled, flags.Lookup(FlagTelemetryEnabled)),
+		v.BindPFlag(libconf.KeyTelemetryExporterEndpoint, flags.Lookup(FlagTelemetryExporterEndpoint)),
+		v.BindPFlag(libconf.KeyTelemetryServiceName, flags.Lookup(FlagTelemetryServiceName)),
+		v.BindPFlag(libconf.KeyTelemetrySampleRate, flags.Lookup(FlagTelemetrySampleRate)),
+		v.BindPFlag(libconf.KeyTelemetryTimeout, flags.Lookup(FlagTelemetryTimeout)),
 		// amqp connector
 		v.BindPFlag(keyAMQPConnectorURL, flags.Lookup(FlagAMQPConnectorURL)),
 		v.BindPFlag(keyAMQPConnectorUsername, flags.Lookup(FlagAMQPConnectorUsername)),

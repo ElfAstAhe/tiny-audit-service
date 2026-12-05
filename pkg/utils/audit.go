@@ -90,8 +90,8 @@ func GetAuditStatus(err error) string {
 
 // UsernameFromContext извлекает профиль авторизованного субъекта из контекста запроса и возвращает его имя, либо маркер unknown.
 func UsernameFromContext(ctx context.Context) string {
-	subj := auth.FromContext(ctx)
-	if subj == nil {
+	subj, err := auth.FromContext(ctx)
+	if err != nil || utils.IsNil(subj) {
 		return UnknownValue
 	}
 

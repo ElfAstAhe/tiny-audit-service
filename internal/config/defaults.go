@@ -3,18 +3,8 @@ package config
 import (
 	"time"
 
-	conf "github.com/ElfAstAhe/go-service-template/pkg/config"
+	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/spf13/viper"
-)
-
-// app
-//
-//nolint:gosec // G101 : dev/test default conf vals
-const (
-	defaultAppEnv       conf.AppEnv = conf.AppEnvDevelopment
-	defaultAppNodeName  string      = ApplicationName
-	defaultMaxListLimit int         = 100
-	defaultTokenIssuer  string      = "tiny-auth-service"
 )
 
 // auth tail cutter
@@ -41,52 +31,13 @@ const (
 	defaultDataTCTailCut            bool          = true
 )
 
-// amqp connector
-const (
-	defaultAMQPConnectorUsername string = "svc-audit"
-	defaultAMQPConnectorPassword string = "test"
-)
-
-// login attempts receiver worker
-const (
-	defaultLoginAttemptsWorkerStartInterval      time.Duration = 5 * time.Second
-	defaultLoginAttemptsWorkerScheduleInterval   time.Duration = 1 * time.Minute
-	defaultLoginAttemptsWorkerWorkerCount        int           = 2
-	defaultLoginAttemptsWorkerDataCapacity       int           = 128
-	defaultLoginAttemptsWorkerCompleteProcessing bool          = false
-	defaultLoginAttemptsWorkerShutdownTimeout    time.Duration = 15 * time.Second
-	defaultLoginAttemptsWorkerBatchSize          int           = 50
-	defaultLoginAttemptsWorkerBatchReadTimeout   time.Duration = 2 * time.Second
-	defaultLoginAttemptsWorkerAcknowledgeTimeout time.Duration = 1 * time.Second
-)
-
-// login attempts receiver common
-const (
-	defaultLoginAttemptsReceiverKind string = "amqp"
-)
-
-// amqp login attempts receiver (FQQN artemis style)
-const (
-	// defaultLoginAttemptsReceiverAMQPConfigTargetName - queue/topic (FQQN artemis style)
-	defaultLoginAttemptsReceiverAMQPConfigTargetName      string        = "tiny.auth::login.attempts"
-	defaultLoginAttemptsReceiverAMQPConfigConnectTimeout  time.Duration = 10 * time.Second
-	defaultLoginAttemptsReceiverAMQPConfigShutdownTimeout time.Duration = 10 * time.Second
-	defaultLoginAttemptsReceiverAMQPConfigPrefetchCredit  int           = 50
-)
-
-// kafka login attempts receiver
-const (
-	defaultLoginAttemptsReceiverKafkaConfigTargetName string = "tiny.auth.login.attempts"
-	defaultLoginAttemptsReceiverKafkaConfigPartition  int    = -1
-)
-
 //goland:noinspection DuplicatedCode
 func applyDefaults(v *viper.Viper) {
 	// App
-	v.SetDefault(conf.KeyAppEnv, defaultAppEnv)
-	v.SetDefault(conf.KeyAppInitTimeout, conf.DefaultAppInitTimeout)
-	v.SetDefault(conf.KeyAppStopTimeout, conf.DefaultAppStopTimeout)
-	v.SetDefault(conf.KeyAppCloseTimeout, conf.DefaultAppCloseTimeout)
+	v.SetDefault(libconf.KeyAppEnv, defaultAppEnv)
+	v.SetDefault(libconf.KeyAppInitTimeout, libconf.DefaultAppInitTimeout)
+	v.SetDefault(libconf.KeyAppStopTimeout, libconf.DefaultAppStopTimeout)
+	v.SetDefault(libconf.KeyAppCloseTimeout, libconf.DefaultAppCloseTimeout)
 	v.SetDefault(keyAppNodeName, defaultAppNodeName)
 	v.SetDefault(keyAppMaxListLimit, defaultMaxListLimit)
 	v.SetDefault(keyAppTokenIssuer, defaultTokenIssuer)
@@ -109,49 +60,49 @@ func applyDefaults(v *viper.Viper) {
 	v.SetDefault(keyDataTCTailInterval, defaultDataTCTailInterval)
 	v.SetDefault(keyDataTCTailCut, defaultDataTCTailCut)
 	// Auth
-	v.SetDefault(conf.KeyAuthJWTSigningMethod, conf.DefaultAuthSigningMethod)
-	v.SetDefault(conf.KeyAuthAccessTokenTTL, conf.DefaultAuthAccessTokenTTL)
-	v.SetDefault(conf.KeyAuthRefreshTokenTTL, conf.DefaultAuthRefreshTokenTTL)
+	v.SetDefault(libconf.KeyAuthJWTSigningMethod, libconf.DefaultAuthSigningMethod)
+	v.SetDefault(libconf.KeyAuthAccessTokenTTL, libconf.DefaultAuthAccessTokenTTL)
+	v.SetDefault(libconf.KeyAuthRefreshTokenTTL, libconf.DefaultAuthRefreshTokenTTL)
 	// HTTP
-	v.SetDefault(conf.KeyHTTPAddress, conf.DefaultHTTPAddress)
-	v.SetDefault(conf.KeyHTTPReadTimeout, conf.DefaultHTTPReadTimeout)
-	v.SetDefault(conf.KeyHTTPWriteTimeout, conf.DefaultHTTPWriteTimeout)
-	v.SetDefault(conf.KeyHTTPIdleTimeout, conf.DefaultHTTPIdleTimeout)
-	v.SetDefault(conf.KeyHTTPShutdownTimeout, conf.DefaultHTTPShutdownTimeout)
-	v.SetDefault(conf.KeyHTTPSecure, conf.DefaultHTTPSecure)
-	v.SetDefault(conf.KeyHTTPMaxRequestBodySize, conf.DefaultHTTPMaxRequestBodySize)
+	v.SetDefault(libconf.KeyHTTPAddress, libconf.DefaultHTTPAddress)
+	v.SetDefault(libconf.KeyHTTPReadTimeout, libconf.DefaultHTTPReadTimeout)
+	v.SetDefault(libconf.KeyHTTPWriteTimeout, libconf.DefaultHTTPWriteTimeout)
+	v.SetDefault(libconf.KeyHTTPIdleTimeout, libconf.DefaultHTTPIdleTimeout)
+	v.SetDefault(libconf.KeyHTTPShutdownTimeout, libconf.DefaultHTTPShutdownTimeout)
+	v.SetDefault(libconf.KeyHTTPSecure, libconf.DefaultHTTPSecure)
+	v.SetDefault(libconf.KeyHTTPMaxRequestBodySize, libconf.DefaultHTTPMaxRequestBodySize)
 	// gRPC
-	v.SetDefault(conf.KeyGRPCAddress, conf.DefaultGRPCAddress)
-	v.SetDefault(conf.KeyGRPCMaxConnIdle, conf.DefaultGRPCMaxConnIdle)
-	v.SetDefault(conf.KeyGRPCMaxConnAge, conf.DefaultGRPCMaxConnAge)
-	v.SetDefault(conf.KeyGRPCMaxConnAgeGrace, conf.DefaultGRPCMaxConnAgeGrace)
-	v.SetDefault(conf.KeyGRPCTimeout, conf.DefaultGRPCTimeout)
-	v.SetDefault(conf.KeyGRPCKeepAliveTime, conf.DefaultGRPCKeepAliveTime)
-	v.SetDefault(conf.KeyGRPCKeepAliveTimeout, conf.DefaultGRPCKeepAliveTimeout)
-	v.SetDefault(conf.KeyGRPCShutdownTimeout, conf.DefaultGRPCShutdownTimeout)
+	v.SetDefault(libconf.KeyGRPCAddress, libconf.DefaultGRPCAddress)
+	v.SetDefault(libconf.KeyGRPCMaxConnIdle, libconf.DefaultGRPCMaxConnIdle)
+	v.SetDefault(libconf.KeyGRPCMaxConnAge, libconf.DefaultGRPCMaxConnAge)
+	v.SetDefault(libconf.KeyGRPCMaxConnAgeGrace, libconf.DefaultGRPCMaxConnAgeGrace)
+	v.SetDefault(libconf.KeyGRPCTimeout, libconf.DefaultGRPCTimeout)
+	v.SetDefault(libconf.KeyGRPCKeepAliveTime, libconf.DefaultGRPCKeepAliveTime)
+	v.SetDefault(libconf.KeyGRPCKeepAliveTimeout, libconf.DefaultGRPCKeepAliveTimeout)
+	v.SetDefault(libconf.KeyGRPCShutdownTimeout, libconf.DefaultGRPCShutdownTimeout)
 	// DB
-	v.SetDefault(conf.KeyDBDriver, conf.DefaultDBDriver)
-	v.SetDefault(conf.KeyDBDSN, conf.DefaultDBDSN)
-	v.SetDefault(conf.KeyDBMaxOpenConns, conf.DefaultDBMaxOpenConns)
-	v.SetDefault(conf.KeyDBMaxIdleConns, conf.DefaultDBMaxIdleConns)
-	v.SetDefault(conf.KeyDBConnMaxIdleLifetime, conf.DefaultDBConnMaxIdleLifetime)
-	v.SetDefault(conf.KeyDBConnTimeout, conf.DefaultDBConnTimeout)
+	v.SetDefault(libconf.KeyDBDriver, libconf.DefaultDBDriver)
+	v.SetDefault(libconf.KeyDBDSN, libconf.DefaultDBDSN)
+	v.SetDefault(libconf.KeyDBMaxOpenConns, libconf.DefaultDBMaxOpenConns)
+	v.SetDefault(libconf.KeyDBMaxIdleConns, libconf.DefaultDBMaxIdleConns)
+	v.SetDefault(libconf.KeyDBConnMaxIdleLifetime, libconf.DefaultDBConnMaxIdleLifetime)
+	v.SetDefault(libconf.KeyDBConnTimeout, libconf.DefaultDBConnTimeout)
 	// Log
-	v.SetDefault(conf.KeyLogLevel, conf.DefaultLogLevel)
-	v.SetDefault(conf.KeyLogFormat, conf.DefaultLogFormat)
+	v.SetDefault(libconf.KeyLogLevel, libconf.DefaultLogLevel)
+	v.SetDefault(libconf.KeyLogFormat, libconf.DefaultLogFormat)
 	// Telemetry
-	v.SetDefault(conf.KeyTelemetryEnabled, conf.DefaultTelemetryEnabled)
-	v.SetDefault(conf.KeyTelemetryExporterEndpoint, conf.DefaultTelemetryExporterEndpoint)
-	v.SetDefault(conf.KeyTelemetrySampleRate, conf.DefaultTelemetrySampleRate)
-	v.SetDefault(conf.KeyTelemetryTimeout, conf.DefaultTelemetryTimeout)
+	v.SetDefault(libconf.KeyTelemetryEnabled, libconf.DefaultTelemetryEnabled)
+	v.SetDefault(libconf.KeyTelemetryExporterEndpoint, libconf.DefaultTelemetryExporterEndpoint)
+	v.SetDefault(libconf.KeyTelemetrySampleRate, libconf.DefaultTelemetrySampleRate)
+	v.SetDefault(libconf.KeyTelemetryTimeout, libconf.DefaultTelemetryTimeout)
 	// amqp connector
-	v.SetDefault(keyAMQPConnectorURL, conf.DefaultAMQPConnectorURL)
+	v.SetDefault(keyAMQPConnectorURL, libconf.DefaultAMQPConnectorURL)
 	v.SetDefault(keyAMQPConnectorUsername, defaultAMQPConnectorUsername)
 	v.SetDefault(keyAMQPConnectorPassword, defaultAMQPConnectorPassword)
-	v.SetDefault(keyAMQPConnectorConnectTimeout, conf.DefaultAMQPSenderConnectTimeout)
-	v.SetDefault(keyAMQPConnectorWriteTimeout, conf.DefaultAMQPConnectorWriteTimeout)
-	v.SetDefault(keyAMQPConnectorIdleTimeout, conf.DefaultAMQPConnectorIdleTimeout)
-	v.SetDefault(keyAMQPConnectorShutdownTimeout, conf.DefaultAMQPConnectorShutdownTimeout)
+	v.SetDefault(keyAMQPConnectorConnectTimeout, libconf.DefaultAMQPSenderConnectTimeout)
+	v.SetDefault(keyAMQPConnectorWriteTimeout, libconf.DefaultAMQPConnectorWriteTimeout)
+	v.SetDefault(keyAMQPConnectorIdleTimeout, libconf.DefaultAMQPConnectorIdleTimeout)
+	v.SetDefault(keyAMQPConnectorShutdownTimeout, libconf.DefaultAMQPConnectorShutdownTimeout)
 	// login attempts worker
 	v.SetDefault(keyLoginAttemptsWorkerStartInterval, defaultLoginAttemptsWorkerStartInterval)
 	v.SetDefault(keyLoginAttemptsWorkerScheduleInterval, defaultLoginAttemptsWorkerScheduleInterval)
@@ -170,19 +121,19 @@ func applyDefaults(v *viper.Viper) {
 	v.SetDefault(keyLoginAttemptsReceiverAMQPConfigConnectTimeout, defaultLoginAttemptsReceiverAMQPConfigConnectTimeout)
 	v.SetDefault(keyLoginAttemptsReceiverAMQPConfigShutdownTimeout, defaultLoginAttemptsReceiverAMQPConfigShutdownTimeout)
 	// kafka login attempts receiver
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigBrokers, conf.DefaultKafkaBrokers)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigBrokers, libconf.DefaultKafkaBrokers)
 	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigTargetName, defaultLoginAttemptsReceiverKafkaConfigTargetName)
 	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigPartition, defaultLoginAttemptsReceiverKafkaConfigPartition)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigConnectTimeout, conf.DefaultKafkaReceiverConnectTimeout)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigShutdownTimeout, conf.DefaultKafkaReceiverShutdownTimeout)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMinBytes, conf.DefaultKafkaReceiverMinBytes)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxBytes, conf.DefaultKafkaReceiverMaxBytes)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxWait, conf.DefaultKafkaReceiverMaxWait)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigHeartbeatInterval, conf.DefaultKafkaReceiverHeartbeatInterval)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigSessionTimeout, conf.DefaultKafkaReceiverSessionTimeout)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigRebalanceTimeout, conf.DefaultKafkaReceiverRebalanceTimeout)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigReadTimeout, conf.DefaultKafkaReceiverReadTimeout)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxAttempts, conf.DefaultKafkaReceiverMaxAttempts)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigQueueCapacity, conf.DefaultKafkaReceiverQueueCapacity)
-	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigStartOffset, conf.DefaultKafkaReceiverStartOffset)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigConnectTimeout, libconf.DefaultKafkaReceiverConnectTimeout)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigShutdownTimeout, libconf.DefaultKafkaReceiverShutdownTimeout)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMinBytes, libconf.DefaultKafkaReceiverMinBytes)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxBytes, libconf.DefaultKafkaReceiverMaxBytes)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxWait, libconf.DefaultKafkaReceiverMaxWait)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigHeartbeatInterval, libconf.DefaultKafkaReceiverHeartbeatInterval)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigSessionTimeout, libconf.DefaultKafkaReceiverSessionTimeout)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigRebalanceTimeout, libconf.DefaultKafkaReceiverRebalanceTimeout)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigReadTimeout, libconf.DefaultKafkaReceiverReadTimeout)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigMaxAttempts, libconf.DefaultKafkaReceiverMaxAttempts)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigQueueCapacity, libconf.DefaultKafkaReceiverQueueCapacity)
+	v.SetDefault(keyLoginAttemptsReceiverKafkaConfigStartOffset, libconf.DefaultKafkaReceiverStartOffset)
 }

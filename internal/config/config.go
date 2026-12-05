@@ -4,32 +4,34 @@ import (
 	"log"
 	"strings"
 
-	"github.com/ElfAstAhe/go-service-template/pkg/config"
+	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
+	"github.com/ElfAstAhe/go-service-template/pkg/ext/config"
 	"github.com/spf13/viper"
 )
 
 const (
-	// ApplicationName определяет константное системное имя текущего микросервиса.
-	ApplicationName = "tiny-audit-service"
+	// AppGroupName определяет константное системное имя группы горизонтально масштабированных микросервисов
+	AppGroupName string = "tiny-audit-service"
+	// ApplicationName определяет константное системное имя текущего микросервиса, реальное наименование будет в Config.App.NodeName
+	ApplicationName string = "tiny-audit-service"
 )
 
 // Config является центральным агрегатором (композитным паспортом) всей конфигурации микросервиса.
 //
-// Сводит воедино параметры ядра, настройки среза хвостов очередей (TailCutter),
-// конфигурации сетевых протоколов (HTTP/gRPC), базы данных, телеметрии брокера AMQP и лимитов попыток входа.
+// Сводит воедино все настройки приложения
 type Config struct {
-	App           *AppConfig                  `mapstructure:"app" json:"app,omitempty" yaml:"app,omitempty"`
-	AuthTC        *TailCutterConfig           `mapstructure:"auth_tc" json:"auth_tc,omitempty" yaml:"auth_tc,omitempty"`
-	DataTC        *TailCutterConfig           `mapstructure:"data_tc" json:"data_tc,omitempty" yaml:"data_tc,omitempty"`
-	Auth          *config.AuthConfig          `mapstructure:"auth" json:"auth,omitempty" yaml:"auth,omitempty"`
-	HTTP          *config.HTTPConfig          `mapstructure:"http" json:"http,omitempty" yaml:"http,omitempty"`
-	GRPC          *config.GRPCConfig          `mapstructure:"grpc" json:"grpc,omitempty" yaml:"grpc,omitempty"`
-	Log           *config.LogConfig           `mapstructure:"log" json:"log,omitempty" yaml:"log,omitempty"`
-	DB            *config.DBConfig            `mapstructure:"db" json:"db,omitempty" yaml:"db,omitempty"`
-	Telemetry     *config.TelemetryConfig     `mapstructure:"telemetry" json:"telemetry,omitempty" yaml:"telemetry,omitempty"`
-	AMQPConnector *config.AMQPConnectorConfig `mapstructure:"amqp_connector" json:"amqp_connector,omitempty" yaml:"amqp_connector,omitempty"`
-	LoginAttempts *LoginAttemptsConfig        `mapstructure:"login_attempts_receiver" json:"login_attempts,omitempty" yaml:"login_attempts,omitempty"`
+	App           *AppConfig                   `mapstructure:"app" json:"app,omitempty" yaml:"app,omitempty"`
+	AuthTC        *config.TailCutterConfig     `mapstructure:"auth_tc" json:"auth_tc,omitempty" yaml:"auth_tc,omitempty"`
+	DataTC        *config.TailCutterConfig     `mapstructure:"data_tc" json:"data_tc,omitempty" yaml:"data_tc,omitempty"`
+	Auth          *libconf.AuthConfig          `mapstructure:"auth" json:"auth,omitempty" yaml:"auth,omitempty"`
+	HTTP          *libconf.HTTPConfig          `mapstructure:"http" json:"http,omitempty" yaml:"http,omitempty"`
+	GRPC          *libconf.GRPCConfig          `mapstructure:"grpc" json:"grpc,omitempty" yaml:"grpc,omitempty"`
+	Log           *LogConfig                   `mapstructure:"log" json:"log,omitempty" yaml:"log,omitempty"`
+	DB            *libconf.PgDBConfig          `mapstructure:"db" json:"db,omitempty" yaml:"db,omitempty"`
+	Telemetry     *libconf.TelemetryConfig     `mapstructure:"telemetry" json:"telemetry,omitempty" yaml:"telemetry,omitempty"`
+	AMQPConnector *libconf.AMQPConnectorConfig `mapstructure:"la_amqp_connector" json:"amqp_connector,omitempty" yaml:"amqp_connector,omitempty"`
+	LoginAttempts *LoginAttemptsConfig         `mapstructure:"la_receiver" json:"login_attempts,omitempty" yaml:"login_attempts,omitempty"`
 }
 
 // Переменные для динамической инжекции метаданных сборки компилятором через linker flags (-ldflags)
@@ -44,13 +46,13 @@ func NewConfig(
 	app *AppConfig,
 	authTC *TailCutterConfig,
 	dataTC *TailCutterConfig,
-	auth *config.AuthConfig,
-	HTTP *config.HTTPConfig,
-	GRPC *config.GRPCConfig,
-	log *config.LogConfig,
-	db *config.DBConfig,
-	telemetry *config.TelemetryConfig,
-	amqpConnector *config.AMQPConnectorConfig,
+	auth *libconf.AuthConfig,
+	HTTP *libconf.HTTPConfig,
+	GRPC *libconf.GRPCConfig,
+	log *libconf.LogConfig,
+	db *libconf.DBConfig,
+	telemetry *libconf.TelemetryConfig,
+	amqpConnector *libconf.AMQPConnectorConfig,
 	loginAttempts *LoginAttemptsConfig,
 ) *Config {
 	return &Config{
@@ -74,13 +76,13 @@ func NewDefaultConfig() *Config {
 		NewDefaultAppConfig(),
 		NewDefaultTailCutterConfig(),
 		NewDefaultTailCutterConfig(),
-		config.NewDefaultAuthConfig(),
-		config.NewDefaultHTTPConfig(),
-		config.NewDefaultGRPCConfig(),
-		config.NewDefaultLogConfig(),
-		config.NewDefaultDBConfig(),
-		config.NewDefaultTelemetryConfig(),
-		config.NewDefaultAMQPConnectorConfig(),
+		libconf.NewDefaultAuthConfig(),
+		libconf.NewDefaultHTTPConfig(),
+		libconf.NewDefaultGRPCConfig(),
+		libconf.NewDefaultLogConfig(),
+		libconf.NewDefaultDBConfig(),
+		libconf.NewDefaultTelemetryConfig(),
+		libconf.NewDefaultAMQPConnectorConfig(),
 		NewDefaultLoginAttemptsConfig(),
 	)
 }
@@ -91,13 +93,13 @@ func NewEmptyConfig() *Config {
 		App:           &AppConfig{},
 		AuthTC:        &TailCutterConfig{},
 		DataTC:        &TailCutterConfig{},
-		Auth:          &config.AuthConfig{},
-		HTTP:          &config.HTTPConfig{},
-		GRPC:          &config.GRPCConfig{},
-		Log:           &config.LogConfig{},
-		DB:            &config.DBConfig{},
-		Telemetry:     &config.TelemetryConfig{},
-		AMQPConnector: &config.AMQPConnectorConfig{},
+		Auth:          &libconf.AuthConfig{},
+		HTTP:          &libconf.HTTPConfig{},
+		GRPC:          &libconf.GRPCConfig{},
+		Log:           &libconf.LogConfig{},
+		DB:            &libconf.DBConfig{},
+		Telemetry:     &libconf.TelemetryConfig{},
+		AMQPConnector: &libconf.AMQPConnectorConfig{},
 		LoginAttempts: &LoginAttemptsConfig{},
 	}
 }

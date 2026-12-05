@@ -1,70 +1,49 @@
 package config
 
 import (
-	"time"
-
-	"github.com/ElfAstAhe/go-service-template/pkg/config"
+	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
+	libextconf "github.com/ElfAstAhe/go-service-template/pkg/ext/config"
+)
+
+// default
+//
+//nolint:gosec // G101 : dev/test default conf vals
+const (
+	defaultAppEnv       string = libconf.AppEnvDevelopment
+	defaultAppNodeName  string = ApplicationName
+	defaultMaxListLimit int    = 100
 )
 
 // AppConfig расширяет базовую конфигурацию фреймворка, инкапсулируя метаданные,
 // лимиты выборок, параметры криптографии и правила валидации токенов безопасности микросервиса.
 type AppConfig struct {
-	*config.AppConfig  `mapstructure:",squash"`
-	NodeName           string   `mapstructure:"node_name" json:"node_name,omitempty" yaml:"node_name,omitempty"`
-	MaxListLimit       int      `mapstructure:"max_list_limit" json:"max_list_limit,omitempty" yaml:"max_list_limit,omitempty"`
-	TokenIssuer        string   `mapstructure:"token_issuer" json:"token_issuer,omitempty" yaml:"token_issuer,omitempty"`
-	AcceptTokenIssuers []string `mapstructure:"accept_token_issuers" json:"accept_token_issuers,omitempty" yaml:"accept_token_issuers,omitempty"`
-	CipherKey          string   `mapstructure:"cipher_key" json:"cipher_key,omitempty" yaml:"cipher_key,omitempty"`
+	*libextconf.AppConfig `mapstructure:",squash"`
 }
 
 // NewAppConfig — параметризованный конструктор для явного формирования конфигурационной структуры.
 func NewAppConfig(
-	env config.AppEnv,
-	initTimeout time.Duration,
-	stopTimeout time.Duration,
-	closeTimeout time.Duration,
-	maxListLimit int,
-	acceptTokenIssuers []string,
-	cipherKey string,
+	base *libextconf.AppConfig,
+	tokenIssuer string,
 ) *AppConfig {
 	return &AppConfig{
-		AppConfig:          config.NewAppConfig(env, initTimeout, stopTimeout, closeTimeout),
-		MaxListLimit:       maxListLimit,
-		AcceptTokenIssuers: acceptTokenIssuers,
-		CipherKey:          cipherKey,
+		AppConfig:   base,
+		TokenIssuer: tokenIssuer,
 	}
 }
 
 // NewDefaultAppConfig создает дефолтный профиль конфигурации, использующий константы базового шаблона.
 func NewDefaultAppConfig() *AppConfig {
 	return NewAppConfig(
-		defaultAppEnv,
-		config.DefaultAppInitTimeout,
-		config.DefaultAppStopTimeout,
-		config.DefaultAppCloseTimeout,
-		defaultMaxListLimit,
-		[]string{},
-		"",
+		libextconf.NewDefaultAppConfig(defaultAppEnv, defaultAppNodeName),
+		defaultTokenIssuer,
 	)
 }
 
 // Validate проверяет целостность и бизнес-валидность загруженных параметров конфигурации на фазе холодного старта.
 func (ac *AppConfig) Validate() error {
-	if ac.Env == "" {
-		return errs.NewConfigValidateError("app", "env", "must not be empty", nil)
-	}
-
-	if !ac.Env.Exists() {
-		return errs.NewConfigValidateError("app", "env", "env value not match", nil)
-	}
-
-	if ac.MaxListLimit < 0 {
-		return errs.NewConfigValidateError("app", "max_list_limit", "must be positive", nil)
-	}
-
-	if ac.CipherKey == "" {
-		return errs.NewConfigValidateError("app", "cipher_key", "must not be empty", nil)
+	if err := ac.AppConfig.Validate(); err != nil {
+		return errs.NewConfigValidateError("app", "base", "validation failed", err)
 	}
 
 	// ToDo: restore in future
@@ -73,4 +52,11 @@ func (ac *AppConfig) Validate() error {
 	//}
 
 	return nil
+}
+
+func buildAppSettings() libconf.Settings {
+	return append(
+		libextconf.BuildDefaultAppSettings(),
+		libconf.NewSetting(keyAppTokenIssuer, flagAppTokenIssuer, defaultTokenIssuer, "token issuer"),
+	)
 }

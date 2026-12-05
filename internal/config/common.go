@@ -3,17 +3,6 @@ package config
 // FlagConfig - файл конфигурации
 const FlagConfig = "config-path"
 
-// App config flags
-//
-//nolint:gosec // G101 : app params
-const (
-	FlagAppNodeName           string = "node-name"
-	FlagAppMaxListLimit       string = "app-max-list-limit"
-	FlagAppTokenIssuer        string = "app-token-issuer"
-	FlagAppCipherKey          string = "app-cipher-key"
-	FlagAppAcceptTokenIssuers string = "app-accept-token-issuers"
-)
-
 // auth tc config flags
 const (
 	FlagAuthTCStartInterval      string = "auth-tc-start-interval"
@@ -165,17 +154,6 @@ const (
 	FlagLoginAttemptsReceiverKafkaConfigMaxAttempts       string = "login-attempts-receiver-kafka-max-attempts"
 	FlagLoginAttemptsReceiverKafkaConfigQueueCapacity     string = "login-attempts-receiver-kafka-queue-capacity"
 	FlagLoginAttemptsReceiverKafkaConfigStartOffset       string = "login-attempts-receiver-kafka-start-offset"
-)
-
-// app
-//
-//nolint:gosec // G101 : app params
-const (
-	keyAppNodeName           string = "app.node_name"
-	keyAppMaxListLimit       string = "app.max_list_limit"
-	keyAppTokenIssuer        string = "app.token_issuer"
-	keyAppCipherKey          string = "app.cipher_key"
-	keyAppAcceptTokenIssuers string = "app.accept_token_issuers"
 )
 
 // auth tail cutter

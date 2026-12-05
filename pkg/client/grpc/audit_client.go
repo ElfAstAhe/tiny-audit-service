@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ElfAstAhe/go-service-template/pkg/auth"
+	libauth "github.com/ElfAstAhe/go-service-template/pkg/auth"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
 	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/utils"
 	"github.com/ElfAstAhe/tiny-audit-service/pkg/client"
 	"github.com/ElfAstAhe/tiny-audit-service/pkg/client/dto"
-	libauth "github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth"
+	authlibtrauth "github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials"
@@ -34,7 +34,7 @@ type AuditClient[D any] struct {
 	name          string
 	conn          *grpc.ClientConn
 	opts          *Options[D]
-	tokenProvider libauth.TokenProvider
+	tokenProvider authlibtrauth.TokenProvider
 	log           logger.Logger
 }
 
@@ -204,7 +204,7 @@ func (ac *AuditClient[D]) GetRequestMetadata(_ context.Context, _ ...string) (ma
 	}
 
 	return map[string]string{
-		auth.DefaultMetadataName: token,
+		libauth.DefaultMetadataName: token,
 	}, nil
 }
 

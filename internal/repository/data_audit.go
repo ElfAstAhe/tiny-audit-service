@@ -65,13 +65,13 @@ func NewDataAudit(
 }
 
 // GetTail возвращает список идентификаторов старых записей аудита данных, созданных до указанной даты.
-func (da *DataAudit) GetTail(ctx context.Context, tailDate time.Time) ([]string, error) {
+func (da *DataAudit) GetTail(ctx context.Context, tailDate time.Time, limit int) ([]string, error) {
 	// fail fast
 	if tailDate.IsZero() {
 		return []string{}, errs.NewInvalidArgumentError("TailDate", "tail date is required")
 	}
 	// act
-	res, err := da.GetHelper().List(ctx, statementDataGetTail, tailDate)
+	res, err := da.GetHelper().List(ctx, statementDataGetTail, tailDate, limit)
 	if err != nil {
 		return []string{}, errs.NewDalError("DataAudit.GetTail", "list failed", err)
 	}
