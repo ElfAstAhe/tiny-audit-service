@@ -9,6 +9,7 @@ import (
 	"github.com/ElfAstAhe/tiny-audit-service/internal/usecase"
 )
 
+//goland:noinspection DuplicatedCode
 func (fc *FacadeContainer) providerAuthFacade() (any, error) {
 	authAuditUCInst, err := container.GetInstance[usecase.AuthAuditUseCase](InstanceAuthAuditUC)
 	if err != nil {
@@ -30,6 +31,7 @@ func (fc *FacadeContainer) providerAuthFacade() (any, error) {
 	), nil
 }
 
+//goland:noinspection DuplicatedCode
 func (fc *FacadeContainer) providerDataFacade() (any, error) {
 	dataAuditUCInst, err := container.GetInstance[usecase.DataAuditUseCase](InstanceDataAuditUC)
 	if err != nil {

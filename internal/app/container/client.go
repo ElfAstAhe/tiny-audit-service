@@ -6,19 +6,18 @@ import (
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 )
 
 // Константы, определяющие строковые идентификаторы инстансов коннекторов, ресиверов и их опций для AMQP и Kafka в DI-контейнере.
 const (
-	// InstanceAMQPConnector определяет имя инстанса общего AMQP-коннектора.
-	InstanceAMQPConnector string = "amqp-connector"
+	// InstanceLoginAttemptsAMQPConnector определяет имя инстанса общего AMQP-коннектора.
+	InstanceLoginAttemptsAMQPConnector string = "amqp-connector"
 
-	// InstanceAMQPConnectorConnOpts определяет имя инстанса параметров подключения (connection options) для AMQP-коннектора.
-	InstanceAMQPConnectorConnOpts string = "amqp-connector-conn-opts"
+	// InstanceLoginAttemptsAMQPConnectorConnOpts определяет имя инстанса параметров подключения (connection options) для AMQP-коннектора.
+	InstanceLoginAttemptsAMQPConnectorConnOpts string = "amqp-connector-conn-opts"
 
-	// InstanceAMQPConnectorSessOpts определяет имя инстанса параметров сессии (session options) для AMQP-коннектора.
-	InstanceAMQPConnectorSessOpts string = "amqp-connector-sess-opts"
+	// InstanceLoginAttemptsAMQPConnectorSessOpts определяет имя инстанса параметров сессии (session options) для AMQP-коннектора.
+	InstanceLoginAttemptsAMQPConnectorSessOpts string = "amqp-connector-sess-opts"
 
 	// InstanceLoginAttemptsAMQPReceiver определяет имя инстанса AMQP-ресивера для получения сообщений о попытках входа.
 	InstanceLoginAttemptsAMQPReceiver string = "login-attempts-amqp-receiver"
@@ -42,13 +41,11 @@ var _ container.LazyContainer = (*ClientContainer)(nil)
 // NewClientContainer создает и инициализирует новый экземпляр ленивого контейнера клиентов ClientContainer.
 func NewClientContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *ClientContainer {
 	return &ClientContainer{
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(ClientContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }
@@ -59,9 +56,9 @@ func (cc *ClientContainer) Init(ctx context.Context) error {
 		cc.RegisterProvider(InstanceLoginAttemptsKafkaReceiver, cc.providerLoginAttemptsKafkaReceiver),
 		cc.RegisterProvider(InstanceLoginAttemptsAMQPReceiver, cc.providerLoginAttemptsAMQPReceiver),
 		cc.RegisterProvider(InstanceLoginAttemptsAMQPReceiverReceiverOpts, cc.providerLoginAttemptsAMQPReceiverReceiverOpts),
-		cc.RegisterProvider(InstanceAMQPConnector, cc.providerAMQPConnector),
-		cc.RegisterProvider(InstanceAMQPConnectorConnOpts, cc.providerAMQPConnectorConnOpts),
-		cc.RegisterProvider(InstanceAMQPConnectorSessOpts, cc.providerAMQPConnectorSessOpts),
+		cc.RegisterProvider(InstanceLoginAttemptsAMQPConnector, cc.providerLoginAttemptsAMQPConnector),
+		cc.RegisterProvider(InstanceLoginAttemptsAMQPConnectorConnOpts, cc.providerLoginAttemptsAMQPConnectorConnOpts),
+		cc.RegisterProvider(InstanceLoginAttemptsAMQPConnectorSessOpts, cc.providerLoginAttemptsAMQPConnectorSessOpts),
 	)
 	if err != nil {
 		return errs.NewContainerError(cc.GetName(), "container init: register providers failed", err)

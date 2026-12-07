@@ -2,16 +2,14 @@ package container
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/ElfAstAhe/go-service-template/pkg/auth"
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
 	"github.com/ElfAstAhe/go-service-template/pkg/helper"
+	"github.com/ElfAstAhe/go-service-template/pkg/helper/jwt"
 	"github.com/ElfAstAhe/go-service-template/pkg/utils"
 	"github.com/ElfAstAhe/tiny-audit-service/internal/config"
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 )
 
 func (tc *ToolsContainer) providerHashCipher() (any, error) {
@@ -55,65 +53,63 @@ func (tc *ToolsContainer) providerKeysHelper() (any, error) {
 	return helper.NewRSAKeysHelper(helper.RSAKey2048), nil
 }
 
-func (tc *ToolsContainer) providerJWTHelper() (any, error) {
+func (tc *ToolsContainer) providerJWTExtractorHelper() (any, error) {
 	confInst, err := container.GetInstance[*config.Config](InstanceConfig)
 	if err != nil {
 		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
 	}
-	return helper.NewJWTHelper(
-		confInst.App.TokenIssuer,
-		jwt.GetSigningMethod(confInst.Auth.JWTSigningMethod),
-		confInst.Auth.JWTSecret,
-		confInst.Auth.AccessTokenTTL,
-		func() string {
-			template := "tas-%v"
-			rnd, err := uuid.NewRandom()
-			if err != nil {
-				return fmt.Sprintf(template, time.Now().Nanosecond())
-			}
+	if !confInst.Auth.JWT.Enabled {
+		return nil, errs.NewContainerError(tc.GetName(), "provider: JWT configuration not enabled", nil)
+	}
+	key, err := confInst.Auth.JWT.ResolveKey()
+	if err != nil {
+		return nil, errs.NewContainerError(tc.GetName(), "provider: resolve JWT verify key failed", err)
+	}
+	if len(confInst.App.AcceptTokenIssuers) == 0 {
+		return nil, errs.NewContainerError(tc.GetName(), "provider: accept token issuers list is empty", nil)
+	}
 
-			return fmt.Sprintf(template, rnd.String())
-		},
-	), nil
+	res, err := jwt.NewExtractor(
+		key,
+		confInst.Auth.JWT.SigningMethod,
+		config.AppGroupName,
+		confInst.App.AcceptTokenIssuers[0],
+		confInst.Auth.JWT.Leeway,
+	)
+	if err != nil {
+		return nil, errs.NewContainerError(tc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceJWTExtractorHelper), err)
+	}
+
+	return res, nil
 }
 
-func (tc *ToolsContainer) providerJWTHTTPHelper() (any, error) {
-	jwtHelperInst, err := container.GetInstance[*helper.JWTHelper](InstanceJWTHelper)
+func (tc *ToolsContainer) providerJWTExtractorHTTPHelper() (any, error) {
+	jwtExtractorInst, err := container.GetInstance[jwt.TokenExtractor](InstanceJWTExtractorHelper)
 	if err != nil {
 		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
 	}
 
-	return helper.NewJWTHTTPHelper(jwtHelperInst), nil
+	return jwt.NewHTTPExtractor(jwtExtractorInst, jwt.DefaultHTTPTokenPrefix), nil
 }
 
-func (tc *ToolsContainer) providerJWTGRPCHelper() (any, error) {
-	jwtHelperInst, err := container.GetInstance[*helper.JWTHelper](InstanceJWTHelper)
+func (tc *ToolsContainer) providerJWTExtractorGRPCHelper() (any, error) {
+	jwtExtractorInst, err := container.GetInstance[jwt.TokenExtractor](InstanceJWTExtractorHelper)
 	if err != nil {
 		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
 	}
 
-	return helper.NewJWTGRPCHelper(jwtHelperInst), nil
+	return jwt.NewGRPCExtractor(jwtExtractorInst, jwt.DefaultGRPCTokenPrefix), nil
 }
 
-func (tc *ToolsContainer) providerAuthHelper() (any, error) {
-	jwtHelperInst, err := container.GetInstance[*helper.JWTHelper](InstanceJWTHelper)
+func (tc *ToolsContainer) providerJWTAuthenticator() (any, error) {
+	jwtExtractorInst, err := container.GetInstance[jwt.TokenExtractor](InstanceJWTExtractorHelper)
 	if err != nil {
 		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
 	}
-	jwtHTTPHelperInst, err := container.GetInstance[*helper.JWTHTTPHelper](InstanceJWTHTTPHelper)
+	res, err := auth.NewJWTAuthenticator(jwtExtractorInst)
 	if err != nil {
-		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(tc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceJWTAuthenticator), err)
 	}
-	jwtGRPCHelperInst, err := container.GetInstance[*helper.JWTGRPCHelper](InstanceJWTGRPCHelper)
-	if err != nil {
-		return nil, errs.NewContainerError(tc.GetName(), "provider: retrieve instance failed", err)
-	}
-	return auth.NewHelper(
-		auth.DefaultHeaderName,
-		auth.DefaultCookieName,
-		auth.DefaultMetadataName,
-		jwtHelperInst,
-		jwtHTTPHelperInst,
-		jwtGRPCHelperInst,
-	), nil
+
+	return res, nil
 }

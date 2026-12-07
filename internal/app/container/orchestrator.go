@@ -16,8 +16,7 @@ import (
 // координирующий инициализацию, регистрацию инстансов и жизненный цикл всех вложенных контейнеров приложения.
 type Orchestrator struct {
 	*container.BaseOrchestrator
-	conf   *config.Config
-	logger logger.Logger
+	conf *config.Config
 }
 
 var _ container.Orchestrator = (*Orchestrator)(nil)
@@ -25,9 +24,8 @@ var _ container.Orchestrator = (*Orchestrator)(nil)
 // NewOrchestrator создает и инициализирует новый экземпляр корневого оркестратора Orchestrator.
 func NewOrchestrator(conf *config.Config, log logger.Logger) *Orchestrator {
 	return &Orchestrator{
-		BaseOrchestrator: container.NewBaseOrchestrator(log),
+		BaseOrchestrator: container.NewBaseOrchestrator(),
 		conf:             conf,
-		logger:           log,
 	}
 }
 
@@ -40,7 +38,6 @@ func (o *Orchestrator) Init(ctx context.Context) error {
 	}
 	err = errors.Join(
 		appCnt.RegisterInstance(InstanceConfig, o.conf),
-		appCnt.RegisterInstance(InstanceLogger, o.logger),
 	)
 	if err != nil {
 		return errs.NewContainerError(OrchestratorName, "init failed", err)

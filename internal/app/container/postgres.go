@@ -7,7 +7,7 @@ import (
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/db"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
+	"github.com/ElfAstAhe/go-service-template/pkg/infra/metrics"
 	"github.com/ElfAstAhe/go-service-template/pkg/migration"
 )
 
@@ -15,6 +15,12 @@ import (
 const (
 	// InstanceDB определяет имя инстанса подключения к базе данных.
 	InstanceDB string = "DB"
+
+	// InstanceDBExecutor определяет наименование инстанса исполнителя запросов в БД
+	InstanceDBExecutor string = "db-executor"
+
+	// InstanceDBErrorDecipher определяет наименование инстанса дешифровщика ошибок БД
+	InstanceDBErrorDecipher string = "db-error-decipher"
 
 	// InstanceDBMigrator определяет имя инстанса утилиты выполнения миграций БД.
 	InstanceDBMigrator string = "db-migrator"
@@ -35,13 +41,11 @@ var _ container.LazyContainer = (*PgContainer)(nil)
 // NewPgContainer создает и инициализирует новый экземпляр контейнера базы данных PgContainer.
 func NewPgContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *PgContainer {
 	return &PgContainer{
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(DBContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }
@@ -52,6 +56,8 @@ func (pc *PgContainer) Init(initCtx context.Context) error {
 	// add providers
 	err := errors.Join(
 		pc.RegisterProvider(InstanceDB, pc.providerDB),
+		pc.RegisterProvider(InstanceDBExecutor, pc.providerDBExecutor),
+		pc.RegisterProvider(InstanceDBErrorDecipher, pc.providerDBErrorDecipher),
 		pc.RegisterProvider(InstanceDBMigrator, pc.providerDBMigrator),
 		pc.RegisterProvider(InstanceTM, pc.providerTM),
 	)
@@ -68,6 +74,8 @@ func (pc *PgContainer) Init(initCtx context.Context) error {
 	if err != nil {
 		return errs.NewContainerError(pc.GetName(), "container init: check db failed", err)
 	}
+	// init db metrics
+	metrics.InitDBMetrics(dbInst)
 	// data migration
 	migrator, err := container.GetInstance[migration.Migrator](InstanceDBMigrator)
 	if err != nil {

@@ -2,13 +2,31 @@ package config
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 
 	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
 	"github.com/ElfAstAhe/go-service-template/pkg/utils"
+)
+
+// flags
+const (
+	templateFlagLoginAttemptsReceiverKind          string = "%s-receiver-kind"
+	templateFlagLoginAttemptsAMQPConnectorUsername string = "%s-acon-username"
+	templateFlagLoginAttemptsAMQPConnectorPassword string = "%s-acon-password"
+	templateFlagLoginAttemptsKafkaReceiverUsername string = "%s-krec-username"
+	templateFlagLoginAttemptsKafkaReceiverPassword string = "%s-krec-password"
+	templateFlagLoginAttemptsBatchSize             string = "%s-batch-size"
+	templateFlagLoginAttemptsBatchReadTimeout      string = "%s-batch-read-timeout"
+	templateFlagLoginAttemptsAcknowledgeTimeout    string = "%s-ack-timeout"
+)
+
+// keys
+const (
+	templateKeyLoginAttemptsReceiverKind       string = "%s.receiver_kind"
+	templateKeyLoginAttemptsBatchSize          string = "%s.batch_size"
+	templateKeyLoginAttemptsBatchReadTimeout   string = "%s.batch_read_timeout"
+	templateKeyLoginAttemptsAcknowledgeTimeout string = "%s.ack_timeout"
 )
 
 // login attempts receiver worker
@@ -66,9 +84,9 @@ type LoginAttemptsConfig struct {
 	AMQPConnector      *libconf.AMQPConnectorConfig       `mapstructure:"amqp_connector" json:"amqp_connector,omitempty" yaml:"amqp_connector,omitempty" toml:"amqp_connector,omitempty"`
 	AMQPReceiver       *libconf.AMQPReceiverConfig        `mapstructure:"amqp_receiver" json:"amqp_receiver,omitempty" yaml:"amqp_receiver,omitempty" toml:"amqp_receiver,omitempty"`
 	KafkaReceiver      *libconf.KafkaReceiverConfig       `mapstructure:"kafka_receiver" json:"kafka_receiver,omitempty" yaml:"kafka_receiver,omitempty" toml:"kafka_receiver,omitempty"`
-	BatchSize          int                                `mapstructure:"worker_batch_size" json:"worker_batch_size,omitempty" yaml:"worker_batch_size,omitempty"`
-	BatchReadTimeout   time.Duration                      `mapstructure:"worker_batch_read_timeout" json:"worker_batch_read_timeout,omitempty" yaml:"worker_batch_read_timeout,omitempty"`
-	AcknowledgeTimeout time.Duration                      `mapstructure:"worker_ack_timeout" json:"worker_ack_timeout,omitempty" yaml:"worker_ack_timeout,omitempty"`
+	BatchSize          int                                `mapstructure:"batch_size" json:"worker_batch_size,omitempty" yaml:"worker_batch_size,omitempty"`
+	BatchReadTimeout   time.Duration                      `mapstructure:"batch_read_timeout" json:"worker_batch_read_timeout,omitempty" yaml:"worker_batch_read_timeout,omitempty"`
+	AcknowledgeTimeout time.Duration                      `mapstructure:"ack_timeout" json:"worker_ack_timeout,omitempty" yaml:"worker_ack_timeout,omitempty"`
 }
 
 // NewLoginAttemptsConfig создает и инициализирует новый экземпляр конфигурации LoginAttemptsConfig с заданными параметрами.
@@ -153,7 +171,7 @@ func NewDefaultLoginAttemptsConfig() *LoginAttemptsConfig {
 	)
 }
 
-// Validate проверяет валидность типа брокера (ReceiverKind), интервалов, размеров пачек и таймаутов структуры LoginAttemptsConfig.
+// Validate проверяет валидность типа брокера (ReceiverKind), интервалов, размеров пачек и таймаутов структуры [LoginAttemptsConfig].
 func (lac *LoginAttemptsConfig) Validate() error {
 	if utils.IsNil(lac) {
 		return errs.NewConfigValidateError("login attempts receiver", "config", "LoginAttemptsConfig is nil", nil)
@@ -166,11 +184,8 @@ func (lac *LoginAttemptsConfig) Validate() error {
 		return errs.NewConfigValidateError("login attempts receiver", "dispatcher", "validation failed", err)
 	}
 	// receiver kind
-	receiverKind := strings.TrimSpace(strings.ToLower(lac.ReceiverKind))
-	if !slices.Contains([]string{"amqp", "kafka"}, receiverKind) {
-		return errs.NewConfigValidateError("login attempts receiver", "receiver_kind", fmt.Sprintf("unknown receiver kind [%s]", lac.ReceiverKind), nil)
-	}
-	if receiverKind == "amqp" {
+	switch lac.ReceiverKind {
+	case "amqp":
 		// amqp connector
 		if utils.IsNil(lac.AMQPConnector) {
 			return errs.NewConfigValidateError("login attempts receiver", "amqp_connector", "is required", nil)
@@ -185,8 +200,7 @@ func (lac *LoginAttemptsConfig) Validate() error {
 		if err := lac.AMQPReceiver.Validate(); err != nil {
 			return errs.NewConfigValidateError("login attempts receiver", "amqp_receiver", "validation failed", err)
 		}
-	}
-	if receiverKind == "kafka" {
+	case "kafka":
 		// kafka receiver
 		if utils.IsNil(lac.KafkaReceiver) {
 			return errs.NewConfigValidateError("login attempts receiver", "kafka_receiver", "is required", nil)
@@ -194,39 +208,80 @@ func (lac *LoginAttemptsConfig) Validate() error {
 		if err := lac.KafkaReceiver.Validate(); err != nil {
 			return errs.NewConfigValidateError("login attempts receiver", "kafka_receiver", "validation failed", err)
 		}
+	default:
+		return errs.NewConfigValidateError("login attempts receiver", "receiver_kind", fmt.Sprintf("unknown receiver kind [%s]", lac.ReceiverKind), nil)
 	}
+
 	// login attempts
 	if lac.BatchSize <= 0 {
-		return errs.NewConfigValidateError("login attempts receiver", "BatchSize", "must be greater than zero", nil)
+		return errs.NewConfigValidateError("login attempts receiver", "batch_size", "must be greater than zero", nil)
 	}
 	if lac.BatchReadTimeout <= 0 {
-		return errs.NewConfigValidateError("login attempts receiver", "BatchReadTimeout", "must be greater than zero", nil)
+		return errs.NewConfigValidateError("login attempts receiver", "batch_read_timeout", "must be greater than zero", nil)
 	}
 	if lac.AcknowledgeTimeout <= 0 {
-		return errs.NewConfigValidateError("login attempts receiver", "AcknowledgeTimeout", "must be greater than zero", nil)
+		return errs.NewConfigValidateError("login attempts receiver", "ack_timeout", "must be greater than zero", nil)
 	}
 
 	return nil
 }
 
-func buildLoginAttemptsReceiverSettingsBuilder(keyPrefix, flagPrefix string) *libconf.SettingsBuilder {
+func loginAttemptsReceiverSettingsBuilder(keyPrefix, flagPrefix string) *libconf.SettingsBuilder {
 	return libconf.NewSettingsBuilder(keyPrefix, flagPrefix).
+		// dispatcher
 		WithSubBuilder(libconf.NewSettingsBuilder("dispatcher", "").
+			// pool
 			WithSubBuilder(libconf.NewSettingsBuilder("pool", "").
 				WithTemplated(libconf.TemplateKeyPoolWorkerCount, libconf.TemplateFlagPoolWorkerCount, defaultLoginAttemptsDispatcherWorkerCount, "%s pool worker count").
 				WithTemplated(libconf.TemplateKeyPoolDataCapacity, libconf.TemplateFlagPoolDataCapacity, defaultLoginAttemptsDispatcherDataCapacity, "%s pool data capacity").
 				WithTemplated(libconf.TemplateKeyPoolCompleteProcess, libconf.TemplateFlagPoolCompleteProcess, defaultLoginAttemptsDispatcherCompleteProcessing, "%s pool complete process").
 				WithTemplated(libconf.TemplateKeyPoolStopTimeout, libconf.TemplateFlagSchedulerDispatcherPoolStopTimeout, defaultLoginAttemptsDispatcherShutdownTimeout, "%s pool shutdown timeout")).
+			// scheduler
 			WithSubBuilder(libconf.NewSettingsBuilder("scheduler", "").
 				WithTemplated(libconf.TemplateKeySchedulerStartInterval, libconf.TemplateFlagSchedulerStartInterval, defaultLoginAttemptsDispatcherStartInterval, "%s scheduler start interval").
 				WithTemplated(libconf.TemplateKeySchedulerScheduleInterval, libconf.TemplateFlagSchedulerScheduleInterval, defaultLoginAttemptsDispatcherScheduleInterval, "%s scheduler schedule interval").
 				WithTemplated(libconf.TemplateKeySchedulerStopTimeout, libconf.TemplateFlagSchedulerDispatcherSchedulerStopTimeout, defaultLoginAttemptsDispatcherShutdownTimeout, "%s scheduler shutdown timeout"))).
+		// receiver kind
 		WithTemplated(templateKeyLoginAttemptsReceiverKind, templateFlagLoginAttemptsReceiverKind, defaultLoginAttemptsReceiverKind, "%s receiver kind (amqp or kafka)").
+		// amqp connector
 		WithSubBuilder(libconf.NewSettingsBuilder("amqp_connector", "").
 			WithTemplated(libconf.TemplateKeyAMQPConnectorURL, libconf.TemplateFlagAMQPConnectorURL, libconf.DefaultAMQPConnectorURL, "%s AMQP server URL").
 			WithSubBuilder(libconf.NewSettingsBuilder("creds", "").
-				WithTemplated(libconf.TemplateKeyBasicCredsUsername, templateFlagLoginAttemptsReceiverAMQPConnectorUsername, defaultLoginAttemptsReceiverAMQPConnectorUsername, "%s AMQP server username").
-				WithTemplated(libconf.TemplateKeyBasicCredsPassword, templateFlagLoginAttemptsReceiverAMQPConnectorPassword, defaultLoginAttemptsReceiverAMQPConnectorPassword, "%s AMQP server password")).
-			WithTemplated(libconf.TemplateKeyAMQPConnectorConnectTimeout, libconf.TemplateFlagAMQPConnectorConnectTimeout, )
-			)
+				WithTemplated(libconf.TemplateKeyBasicCredsUsername, templateFlagLoginAttemptsAMQPConnectorUsername, defaultLoginAttemptsAMQPConnectorUsername, "%s AMQP server username").
+				WithTemplated(libconf.TemplateKeyBasicCredsPassword, templateFlagLoginAttemptsAMQPConnectorPassword, defaultLoginAttemptsAMQPConnectorPassword, "%s AMQP server password")).
+			WithTemplated(libconf.TemplateKeyAMQPConnectorConnectTimeout, libconf.TemplateFlagAMQPConnectorConnectTimeout, libconf.DefaultAMQPConnectorConnectTimeout, "%s AMQP connect timeout").
+			WithTemplated(libconf.TemplateKeyAMQPConnectorIdleTimeout, libconf.TemplateFlagAMQPConnectorIdleTimeout, libconf.DefaultAMQPConnectorIdleTimeout, "%s AMQP idle timeout").
+			WithTemplated(libconf.TemplateKeyAMQPConnectorWriteTimeout, libconf.TemplateFlagAMQPConnectorWriteTimeout, libconf.DefaultAMQPConnectorWriteTimeout, "%s AMQP write timeout").
+			WithTemplated(libconf.TemplateKeyAMQPConnectorShutdownTimeout, libconf.TemplateFlagAMQPConnectorShutdownTimeout, libconf.DefaultAMQPConnectorShutdownTimeout, "%s AMQP shutdown timeout")).
+		// amqp receiver
+		WithSubBuilder(libconf.NewSettingsBuilder("amqp_receiver", "").
+			WithTemplated(libconf.TemplateKeyAMQPReceiverTargetName, libconf.TemplateFlagAMQPReceiverTargetName, defaultLoginAttemptsAMQPReceiverTargetName, "%s AMQP queue/topic").
+			WithTemplated(libconf.TemplateKeyAMQPReceiverConnectTimeout, libconf.TemplateFlagAMQPReceiverConnectTimeout, defaultLoginAttemptsAMQPReceiverConnectTimeout, "%s AMQP connect timeout").
+			WithTemplated(libconf.TemplateKeyAMQPReceiverShutdownTimeout, libconf.TemplateFlagAMQPReceiverShutdownTimeout, defaultLoginAttemptsAMQPReceiverShutdownTimeout, "%s AMQP shutdown timeout").
+			WithTemplated(libconf.TemplateKeyAMQPReceiverPrefetchCredit, libconf.TemplateFlagAMQPReceiverPrefetchCredit, defaultLoginAttemptsAMQPReceiverPrefetchCredit, "%s AMQP prefetch credit")).
+		// kafka receiver
+		WithSubBuilder(libconf.NewSettingsBuilder("kafka_receiver", "").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverBrokers, libconf.TemplateFlagKafkaReceiverBrokers, libconf.DefaultKafkaBrokers, "%s Kafka brokers").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverTargetName, libconf.TemplateFlagKafkaReceiverTargetName, defaultLoginAttemptsKafkaReceiverTargetName, "%s kafka queue/topic").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverGroupID, libconf.TemplateFlagKafkaReceiverGroupID, defaultLoginAttemptsKafkaReceiverGroupID, "%s Kafka group id").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverPartition, libconf.TemplateFlagKafkaReceiverPartition, defaultLoginAttemptsKafkaReceiverPartition, "%s Kafka partition").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverConnectTimeout, libconf.TemplateFlagKafkaReceiverConnectTimeout, libconf.DefaultKafkaReceiverConnectTimeout, "%s Kafka connect timeout").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverShutdownTimeout, libconf.TemplateFlagKafkaReceiverShutdownTimeout, libconf.DefaultKafkaReceiverShutdownTimeout, "%s Kafka shutdown timeout").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverMinBytes, libconf.TemplateFlagKafkaReceiverMinBytes, libconf.DefaultKafkaReceiverMinBytes, "%s Kafka receiver min bytes").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverMaxBytes, libconf.TemplateFlagKafkaReceiverMaxBytes, libconf.DefaultKafkaReceiverMaxBytes, "%s kafka max bytes").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverMaxWait, libconf.TemplateFlagKafkaReceiverMaxWait, libconf.DefaultKafkaReceiverMaxWait, "%s kafka max wait").
+			WithSubBuilder(libconf.NewSettingsBuilder("creds", "").
+				WithTemplated(libconf.TemplateKeyBasicCredsUsername, templateFlagLoginAttemptsKafkaReceiverUsername, "", "%s Kafka username").
+				WithTemplated(libconf.TemplateKeyBasicCredsPassword, templateFlagLoginAttemptsKafkaReceiverPassword, "", "%s Kafka password")).
+			WithTemplated(libconf.TemplateKeyKafkaReceiverHeartbeatInterval, libconf.TemplateFlagKafkaReceiverHeartbeatInterval, libconf.DefaultKafkaReceiverHeartbeatInterval, "%s kafka heartbeat interval").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverSessionTimeout, libconf.TemplateFlagKafkaReceiverSessionTimeout, libconf.DefaultKafkaReceiverSessionTimeout, "%s kafka session timeout").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverRebalanceTimeout, libconf.TemplateFlagKafkaReceiverRebalanceTimeout, libconf.DefaultKafkaReceiverRebalanceTimeout, "%s kafka rebalance timeout").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverReadTimeout, libconf.TemplateFlagKafkaReceiverReadTimeout, libconf.DefaultKafkaReceiverReadTimeout, "%s kafka read timeout").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverMaxAttempts, libconf.TemplateFlagKafkaReceiverMaxAttempts, libconf.DefaultKafkaReceiverMaxAttempts, "%s kafka max attempts").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverQueueCapacity, libconf.TemplateFlagKafkaReceiverQueueCapacity, libconf.DefaultKafkaReceiverQueueCapacity, "%s kafka queue capacity").
+			WithTemplated(libconf.TemplateKeyKafkaReceiverStartOffset, libconf.TemplateFlagKafkaReceiverStartOffset, libconf.DefaultKafkaReceiverStartOffset, "%s kafka start offset")).
+		// login attempts
+		WithTemplated(templateKeyLoginAttemptsBatchSize, templateFlagLoginAttemptsBatchSize, defaultLoginAttemptsBatchSize, "%s batch size").
+		WithTemplated(templateKeyLoginAttemptsBatchReadTimeout, templateFlagLoginAttemptsBatchReadTimeout, defaultLoginAttemptsBatchReadTimeout, "%s batch read timeout").
+		WithTemplated(templateKeyLoginAttemptsAcknowledgeTimeout, templateFlagLoginAttemptsAcknowledgeTimeout, defaultLoginAttemptsAcknowledgeTimeout, "%s acknowledge timeout")
 }

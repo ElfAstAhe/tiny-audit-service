@@ -1,12 +1,13 @@
 package config
 
 import (
-	"log"
 	"strings"
 
 	libconf "github.com/ElfAstAhe/go-service-template/pkg/config"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/ext/config"
+	libextconf "github.com/ElfAstAhe/go-service-template/pkg/ext/config"
+	"github.com/ElfAstAhe/go-service-template/pkg/logger"
+	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 )
 
@@ -21,17 +22,16 @@ const (
 //
 // Сводит воедино все настройки приложения
 type Config struct {
-	App           *AppConfig                   `mapstructure:"app" json:"app,omitempty" yaml:"app,omitempty"`
-	AuthTC        *config.TailCutterConfig     `mapstructure:"auth_tc" json:"auth_tc,omitempty" yaml:"auth_tc,omitempty"`
-	DataTC        *config.TailCutterConfig     `mapstructure:"data_tc" json:"data_tc,omitempty" yaml:"data_tc,omitempty"`
-	Auth          *libconf.AuthConfig          `mapstructure:"auth" json:"auth,omitempty" yaml:"auth,omitempty"`
-	HTTP          *libconf.HTTPConfig          `mapstructure:"http" json:"http,omitempty" yaml:"http,omitempty"`
-	GRPC          *libconf.GRPCConfig          `mapstructure:"grpc" json:"grpc,omitempty" yaml:"grpc,omitempty"`
-	Log           *LogConfig                   `mapstructure:"log" json:"log,omitempty" yaml:"log,omitempty"`
-	DB            *libconf.PgDBConfig          `mapstructure:"db" json:"db,omitempty" yaml:"db,omitempty"`
-	Telemetry     *libconf.TelemetryConfig     `mapstructure:"telemetry" json:"telemetry,omitempty" yaml:"telemetry,omitempty"`
-	AMQPConnector *libconf.AMQPConnectorConfig `mapstructure:"la_amqp_connector" json:"amqp_connector,omitempty" yaml:"amqp_connector,omitempty"`
-	LoginAttempts *LoginAttemptsConfig         `mapstructure:"la_receiver" json:"login_attempts,omitempty" yaml:"login_attempts,omitempty"`
+	App           *libextconf.AppConfig        `mapstructure:"app" json:"app,omitempty" yaml:"app,omitempty" toml:"app,omitempty"`
+	Auth          *libconf.AuthConfig          `mapstructure:"auth" json:"auth,omitempty" yaml:"auth,omitempty" toml:"auth,omitempty"`
+	AuthTC        *libextconf.TailCutterConfig `mapstructure:"auth_tc" json:"auth_tc,omitempty" yaml:"auth_tc,omitempty" toml:"auth_tc,omitempty"`
+	DataTC        *libextconf.TailCutterConfig `mapstructure:"data_tc" json:"data_tc,omitempty" yaml:"data_tc,omitempty" toml:"data_tc,omitempty"`
+	HTTP          *libconf.HTTPConfig          `mapstructure:"http" json:"http,omitempty" yaml:"http,omitempty" toml:"http,omitempty"`
+	GRPC          *libconf.GRPCConfig          `mapstructure:"grpc" json:"grpc,omitempty" yaml:"grpc,omitempty" toml:"grpc,omitempty"`
+	Log           *LogConfig                   `mapstructure:"log" json:"log,omitempty" yaml:"log,omitempty" toml:"log,omitempty"`
+	DB            *libconf.PgDBConfig          `mapstructure:"db" json:"db,omitempty" yaml:"db,omitempty" toml:"db,omitempty"`
+	Telemetry     *libconf.TelemetryConfig     `mapstructure:"telemetry" json:"telemetry,omitempty" yaml:"telemetry,omitempty" toml:"telemetry,omitempty"`
+	LoginAttempts *LoginAttemptsConfig         `mapstructure:"la_receiver" json:"la_receiver,omitempty" yaml:"la_receiver,omitempty" toml:"la_receiver,omitempty"`
 }
 
 // Переменные для динамической инжекции метаданных сборки компилятором через linker flags (-ldflags)
@@ -43,16 +43,15 @@ var (
 
 // NewConfig — параметризованный конструктор для явного формирования агрегированного объекта конфигурации.
 func NewConfig(
-	app *AppConfig,
-	authTC *TailCutterConfig,
-	dataTC *TailCutterConfig,
+	app *libextconf.AppConfig,
 	auth *libconf.AuthConfig,
+	authTC *libextconf.TailCutterConfig,
+	dataTC *libextconf.TailCutterConfig,
 	HTTP *libconf.HTTPConfig,
 	GRPC *libconf.GRPCConfig,
-	log *libconf.LogConfig,
-	db *libconf.DBConfig,
+	log *LogConfig,
+	db *libconf.PgDBConfig,
 	telemetry *libconf.TelemetryConfig,
-	amqpConnector *libconf.AMQPConnectorConfig,
 	loginAttempts *LoginAttemptsConfig,
 ) *Config {
 	return &Config{
@@ -65,7 +64,6 @@ func NewConfig(
 		Log:           log,
 		DB:            db,
 		Telemetry:     telemetry,
-		AMQPConnector: amqpConnector,
 		LoginAttempts: loginAttempts,
 	}
 }
@@ -73,35 +71,17 @@ func NewConfig(
 // NewDefaultConfig инициализирует объект конфигурации со стандартными значениями таймаутов и лимитов по умолчанию.
 func NewDefaultConfig() *Config {
 	return NewConfig(
-		NewDefaultAppConfig(),
-		NewDefaultTailCutterConfig(),
-		NewDefaultTailCutterConfig(),
+		libextconf.NewDefaultAppConfig(libconf.DefaultAppEnv, ApplicationName),
 		libconf.NewDefaultAuthConfig(),
+		libextconf.NewDefaultTailCutterConfig(),
+		libextconf.NewDefaultTailCutterConfig(),
 		libconf.NewDefaultHTTPConfig(),
 		libconf.NewDefaultGRPCConfig(),
-		libconf.NewDefaultLogConfig(),
-		libconf.NewDefaultDBConfig(),
+		NewDefaultLogConfig(),
+		libconf.NewDefaultPgDBConfig(),
 		libconf.NewDefaultTelemetryConfig(),
-		libconf.NewDefaultAMQPConnectorConfig(),
 		NewDefaultLoginAttemptsConfig(),
 	)
-}
-
-// NewEmptyConfig выделяет память под пустые указатели внутренних структур для последующего заполнения парсером Viper.
-func NewEmptyConfig() *Config {
-	return &Config{
-		App:           &AppConfig{},
-		AuthTC:        &TailCutterConfig{},
-		DataTC:        &TailCutterConfig{},
-		Auth:          &libconf.AuthConfig{},
-		HTTP:          &libconf.HTTPConfig{},
-		GRPC:          &libconf.GRPCConfig{},
-		Log:           &libconf.LogConfig{},
-		DB:            &libconf.DBConfig{},
-		Telemetry:     &libconf.TelemetryConfig{},
-		AMQPConnector: &libconf.AMQPConnectorConfig{},
-		LoginAttempts: &LoginAttemptsConfig{},
-	}
 }
 
 // Validate итерируется по вееру зарегистрированных вложенных конфигураций и каскадно запускает их проверку целостности.
@@ -110,15 +90,14 @@ func (c *Config) Validate() error {
 		Validate() error
 	}{
 		c.App,
+		c.Auth,
 		c.AuthTC,
 		c.DataTC,
-		c.Auth,
 		c.HTTP,
 		c.GRPC,
 		c.Log,
 		c.DB,
 		c.Telemetry,
-		c.AMQPConnector,
 		c.LoginAttempts,
 	}
 
@@ -133,52 +112,52 @@ func (c *Config) Validate() error {
 
 // Load поэтапно собирает итоговую конфигурацию в соответствии с приоритетом: Flags -> ENV -> YAML -> Defaults.
 func Load() (*Config, error) {
+	// 0. logger
+	log := logger.GetLogger("config")
+
+	// 1. Instances.
+	settings := buildSettings()
 	v := viper.New()
+	fs := pflag.NewFlagSet("app-cmd-flags", pflag.PanicOnError)
 
-	// 1. Установка значений по умолчанию (Defaults)
-	applyDefaults(v)
-
-	// 2. Настройка Флагов (pflag для длинных имен --port)
-	pFlagSet, err := initFLags()
-	if err != nil {
-		return nil, errs.NewConfigError("failed init flags", err)
+	// 2. Init flags.
+	if err := settings.InitFlags(fs); err != nil {
+		return nil, errs.NewConfigError("flags initialization failed", err)
 	}
 
-	// 3. Привязываем все флаги к Viper
-	if err := bindFlags(pFlagSet, v); err != nil {
-		return nil, err
+	// 3. Init keys.
+	if err := settings.InitKeys(v); err != nil {
+		return nil, errs.NewConfigError("keys initialization failed", err)
 	}
 
-	// 4. Настройка Переменных окружения (ENV)
-	// Используем твой механизм AutomaticEnv
+	// 4. Binds.
+	if err := settings.BindKeysAndFlags(v, fs); err != nil {
+		return nil, errs.NewConfigError("keys and flags binding failed", err)
+	}
+
+	// 5. Настройка Переменных окружения (ENV). Используем механизм AutomaticEnv
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_", "-", "_"))
 	v.AutomaticEnv()
 
-	// 5. Поддержка ENV для пути к конфигу
-	err = v.BindEnv(FlagConfig, EnvConfig)
-	if err != nil {
-		return nil, errs.NewConfigError("failed to bind env", err)
-	}
-
 	// 6. Чтение файла конфигурации
-	cfgFile := v.GetString(FlagConfig)
-	v.SetConfigFile(cfgFile)
+	confPath := v.GetString(libconf.KeyConfig)
+	v.SetConfigFile(confPath)
 
 	if err := v.ReadInConfig(); err != nil {
 		// Если файла нет — это предупреждение, но не фатальная ошибка (могут быть ENV)
-		log.Printf("WARN: config file not found [%s]\n", cfgFile)
+		log.Warnf("config file not found [%s]\n", confPath)
 	}
 
 	// 7. Маппинг в структуру
-	var cfg = NewEmptyConfig()
-	if err := v.Unmarshal(cfg); err != nil {
+	var res = NewDefaultConfig()
+	if err := v.Unmarshal(res); err != nil {
 		return nil, errs.NewConfigError("failed to unmarshal config struct", err)
 	}
 
 	// 8. Итоговая валидация по всем слоям
-	if err := cfg.Validate(); err != nil {
+	if err := res.Validate(); err != nil {
 		return nil, errs.NewConfigError("config validation failed", err)
 	}
 
-	return cfg, nil
+	return res, nil
 }

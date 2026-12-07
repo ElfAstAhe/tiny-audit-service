@@ -6,7 +6,6 @@ import (
 	"github.com/Azure/go-amqp"
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/broker"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/broker/amqp/azure"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/broker/kafka"
@@ -18,39 +17,34 @@ func (cc *ClientContainer) providerLoginAttemptsKafkaReceiver() (any, error) {
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
-	logInst, err := container.GetInstance[logger.Logger](InstanceLogger)
-	if err != nil {
-		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
-	}
 
 	receiver, err := kafka.NewReceiver(
 		kafka.WithReceiverClientID(confInst.App.NodeName),
-		kafka.WithReceiverBrokers(confInst.LoginAttempts.KafkaConfig.Brokers),
-		kafka.WithReceiverTargetName(confInst.LoginAttempts.KafkaConfig.TargetName),
-		kafka.WithReceiverGroupID(confInst.LoginAttempts.KafkaConfig.GroupID),
-		kafka.WithReceiverPartition(confInst.LoginAttempts.KafkaConfig.Partition),
-		kafka.WithReceiverConnectTimeout(confInst.LoginAttempts.KafkaConfig.ConnectTimeout),
-		kafka.WithReceiverShutdownTimeout(confInst.LoginAttempts.KafkaConfig.ShutdownTimeout),
-		kafka.WithReceiverLogger(logInst),
+		kafka.WithReceiverBrokers(confInst.LoginAttempts.KafkaReceiver.Brokers),
+		kafka.WithReceiverTargetName(confInst.LoginAttempts.KafkaReceiver.TargetName),
+		kafka.WithReceiverGroupID(confInst.LoginAttempts.KafkaReceiver.GroupID),
+		kafka.WithReceiverPartition(confInst.LoginAttempts.KafkaReceiver.Partition),
+		kafka.WithReceiverConnectTimeout(confInst.LoginAttempts.KafkaReceiver.ConnectTimeout),
+		kafka.WithReceiverShutdownTimeout(confInst.LoginAttempts.KafkaReceiver.ShutdownTimeout),
 		kafka.WithReceiverGroupTimeouts(
-			confInst.LoginAttempts.KafkaConfig.HeartbeatInterval,
-			confInst.LoginAttempts.KafkaConfig.SessionTimeout,
-			confInst.LoginAttempts.KafkaConfig.RebalanceTimeout,
-			confInst.LoginAttempts.KafkaConfig.ReadTimeout,
+			confInst.LoginAttempts.KafkaReceiver.HeartbeatInterval,
+			confInst.LoginAttempts.KafkaReceiver.SessionTimeout,
+			confInst.LoginAttempts.KafkaReceiver.RebalanceTimeout,
+			confInst.LoginAttempts.KafkaReceiver.ReadTimeout,
 		),
 		kafka.WithReceiverRuntimePerformance(
-			confInst.LoginAttempts.KafkaConfig.MaxAttempts,
-			confInst.LoginAttempts.KafkaConfig.QueueCapacity,
-			confInst.LoginAttempts.KafkaConfig.StartOffset,
+			confInst.LoginAttempts.KafkaReceiver.MaxAttempts,
+			confInst.LoginAttempts.KafkaReceiver.QueueCapacity,
+			confInst.LoginAttempts.KafkaReceiver.StartOffset,
 		),
 		kafka.WithReceiverSecurity(
-			confInst.LoginAttempts.KafkaConfig.Username,
-			confInst.LoginAttempts.KafkaConfig.Password,
+			confInst.LoginAttempts.KafkaReceiver.Creds.Username,
+			confInst.LoginAttempts.KafkaReceiver.Creds.Password,
 		),
 		kafka.WithReceiverFetchBounds(
-			confInst.LoginAttempts.KafkaConfig.MinBytes,
-			confInst.LoginAttempts.KafkaConfig.MaxBytes,
-			confInst.LoginAttempts.KafkaConfig.MaxWait,
+			confInst.LoginAttempts.KafkaReceiver.MinBytes,
+			confInst.LoginAttempts.KafkaReceiver.MaxBytes,
+			confInst.LoginAttempts.KafkaReceiver.MaxWait,
 		),
 	)
 	if err != nil {
@@ -65,11 +59,7 @@ func (cc *ClientContainer) providerLoginAttemptsAMQPReceiver() (any, error) {
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
-	logInst, err := container.GetInstance[logger.Logger](InstanceLogger)
-	if err != nil {
-		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
-	}
-	connectorInst, err := container.GetInstance[broker.Connector[*amqp.Session]](InstanceAMQPConnector)
+	connectorInst, err := container.GetInstance[broker.Connector[*amqp.Session]](InstanceLoginAttemptsAMQPConnector)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
@@ -80,13 +70,12 @@ func (cc *ClientContainer) providerLoginAttemptsAMQPReceiver() (any, error) {
 
 	receiver, err := azure.NewReceiver(
 		azure.WithReceiverConnector(connectorInst),
-		azure.WithReceiverTargetName(confInst.LoginAttempts.AMQPConfig.TargetName),
+		azure.WithReceiverTargetName(confInst.LoginAttempts.AMQPReceiver.TargetName),
 		//nolint:gosec // G115 : correct
-		azure.WithReceiverLinkCredit(int32(confInst.LoginAttempts.AMQPConfig.PrefetchCredit)),
-		azure.WithReceiverConnectTimeout(confInst.LoginAttempts.AMQPConfig.ConnectTimeout),
-		azure.WithReceiverShutdownTimeout(confInst.LoginAttempts.AMQPConfig.ShutdownTimeout),
+		azure.WithReceiverLinkCredit(int32(confInst.LoginAttempts.AMQPReceiver.PrefetchCredit)),
+		azure.WithReceiverConnectTimeout(confInst.LoginAttempts.AMQPReceiver.ConnectTimeout),
+		azure.WithReceiverShutdownTimeout(confInst.LoginAttempts.AMQPReceiver.ShutdownTimeout),
 		azure.WithReceiverOpts(receiverConfInst),
-		azure.WithReceiverLogger(logInst),
 	)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceLoginAttemptsAMQPReceiver), err)
@@ -104,44 +93,39 @@ func (cc *ClientContainer) providerLoginAttemptsAMQPReceiverReceiverOpts() (any,
 	return &amqp.ReceiverOptions{
 		Name: confInst.App.NodeName,
 		//nolint:gosec // G115 : correct
-		Credit: int32(confInst.LoginAttempts.AMQPConfig.PrefetchCredit),
+		Credit: int32(confInst.LoginAttempts.AMQPReceiver.PrefetchCredit),
 	}, nil
 }
 
-func (cc *ClientContainer) providerAMQPConnector() (any, error) {
+func (cc *ClientContainer) providerLoginAttemptsAMQPConnector() (any, error) {
 	confInst, err := container.GetInstance[*config.Config](InstanceConfig)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
-	logInst, err := container.GetInstance[logger.Logger](InstanceLogger)
+	connOpts, err := container.GetInstance[*amqp.ConnOptions](InstanceLoginAttemptsAMQPConnectorConnOpts)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
-	connOpts, err := container.GetInstance[*amqp.ConnOptions](InstanceAMQPConnectorConnOpts)
-	if err != nil {
-		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
-	}
-	sessOpts, err := container.GetInstance[*amqp.SessionOptions](InstanceAMQPConnectorSessOpts)
+	sessOpts, err := container.GetInstance[*amqp.SessionOptions](InstanceLoginAttemptsAMQPConnectorSessOpts)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
 	}
 
 	connectorInst, err := azure.NewConnector(
-		azure.WithConnectorURL(confInst.AMQPConnector.URL),
-		azure.WithConnectorConnectTimeout(confInst.AMQPConnector.ConnectTimeout),
-		azure.WithConnectorShutdownTimeout(confInst.AMQPConnector.ShutdownTimeout),
+		azure.WithConnectorURL(confInst.LoginAttempts.AMQPConnector.URL),
+		azure.WithConnectorConnectTimeout(confInst.LoginAttempts.AMQPConnector.ConnectTimeout),
+		azure.WithConnectorShutdownTimeout(confInst.LoginAttempts.AMQPConnector.ShutdownTimeout),
 		azure.WithConnectorConnOpts(connOpts),
 		azure.WithConnectorSessionOpts(sessOpts),
-		azure.WithConnectorLogger(logInst),
 	)
 	if err != nil {
-		return nil, errs.NewContainerError(cc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceAMQPConnector), err)
+		return nil, errs.NewContainerError(cc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceLoginAttemptsAMQPConnector), err)
 	}
 
 	return connectorInst, nil
 }
 
-func (cc *ClientContainer) providerAMQPConnectorConnOpts() (any, error) {
+func (cc *ClientContainer) providerLoginAttemptsAMQPConnectorConnOpts() (any, error) {
 	confInst, err := container.GetInstance[*config.Config](InstanceConfig)
 	if err != nil {
 		return nil, errs.NewContainerError(cc.GetName(), "provider: retrieve instance failed", err)
@@ -149,13 +133,13 @@ func (cc *ClientContainer) providerAMQPConnectorConnOpts() (any, error) {
 
 	return &amqp.ConnOptions{
 		HostName:     confInst.App.NodeName,
-		IdleTimeout:  confInst.AMQPConnector.IdleTimeout,
-		WriteTimeout: confInst.AMQPConnector.WriteTimeout,
-		SASLType:     amqp.SASLTypePlain(confInst.AMQPConnector.Username, confInst.AMQPConnector.Password),
+		IdleTimeout:  confInst.LoginAttempts.AMQPConnector.IdleTimeout,
+		WriteTimeout: confInst.LoginAttempts.AMQPConnector.WriteTimeout,
+		SASLType:     amqp.SASLTypePlain(confInst.LoginAttempts.AMQPConnector.Creds.Username, confInst.LoginAttempts.AMQPConnector.Creds.Password),
 	}, nil
 }
 
-func (cc *ClientContainer) providerAMQPConnectorSessOpts() (any, error) {
+func (cc *ClientContainer) providerLoginAttemptsAMQPConnectorSessOpts() (any, error) {
 	return &amqp.SessionOptions{
 		MaxLinks: 4,
 	}, nil

@@ -20,9 +20,6 @@ const (
 
 	// InstanceConfig определяет имя инстанса корневого объекта конфигурации приложения.
 	InstanceConfig string = "config"
-
-	// InstanceLogger определяет имя инстанса системного логгера.
-	InstanceLogger string = "logger"
 )
 
 // AppContainer представляет собой контейнер объектов ядра приложения (App Container),
@@ -42,7 +39,6 @@ func NewAppContainer(
 		BaseContainer: container.NewBaseContainer(
 			container.WithName(AppContainerName),
 			container.WithOrchestrator(orchestrator),
-			container.WithLogger(log),
 		),
 	}
 }

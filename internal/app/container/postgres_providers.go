@@ -7,7 +7,6 @@ import (
 	"github.com/ElfAstAhe/go-service-template/pkg/db"
 	"github.com/ElfAstAhe/go-service-template/pkg/db/postgres"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/migration/goose"
 	"github.com/ElfAstAhe/tiny-audit-service/internal/config"
 	_ "github.com/ElfAstAhe/tiny-audit-service/migrations/audit"
@@ -19,7 +18,16 @@ func (pc *PgContainer) providerDB() (any, error) {
 	if err != nil {
 		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
 	}
-	res, err := postgres.New(confInst.DB)
+	res, err := postgres.New(
+		postgres.WithDriverName(confInst.DB.Driver),
+		postgres.WithApplicationName(confInst.App.NodeName),
+		postgres.WithDSN(confInst.DB.DSN),
+		postgres.WithConnectTimeout(confInst.DB.ConnTimeout),
+		postgres.WithConnectionMaxIdleLifeTime(confInst.DB.ConnMaxIdleLifetime),
+		postgres.WithConnectionMaxLifeTime(confInst.DB.ConnMaxLifetime),
+		postgres.WithMaxIdleConnections(confInst.DB.MaxIdleConns),
+		postgres.WithMaxOpenConnections(confInst.DB.MaxOpenConns),
+	)
 	if err != nil {
 		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceDB), err)
 	}
@@ -27,16 +35,38 @@ func (pc *PgContainer) providerDB() (any, error) {
 	return res, nil
 }
 
-func (pc *PgContainer) providerDBMigrator() (any, error) {
-	logInst, err := container.GetInstance[logger.Logger](InstanceLogger)
-	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
-	}
+func (pc *PgContainer) providerDBExecutor() (any, error) {
 	dbInst, err := container.GetInstance[db.DB](InstanceDB)
 	if err != nil {
 		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
 	}
-	res, err := goose.NewDBMigrator(dbInst, logInst)
+	execInst, ok := dbInst.(db.Executor)
+	if !ok {
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not Executor interface, create %s instance failed", InstanceDBExecutor), err)
+	}
+
+	return execInst, nil
+}
+
+func (pc *PgContainer) providerDBErrorDecipher() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+	if err != nil {
+		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+	}
+	edInst, ok := dbInst.(db.ErrorDecipher)
+	if !ok {
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not ErrorDecipher interface, create %s instance failed", InstanceDBErrorDecipher), err)
+	}
+
+	return edInst, nil
+}
+
+func (pc *PgContainer) providerDBMigrator() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+	if err != nil {
+		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+	}
+	res, err := goose.NewDBMigrator(dbInst)
 	if err != nil {
 		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceDBMigrator), err)
 	}

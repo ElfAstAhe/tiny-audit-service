@@ -6,7 +6,6 @@ import (
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 )
 
 // Константы, определяющие уникальные строковые идентификаторы инстансов фасадов и их RBAC-декораторов в DI-контейнере.
@@ -29,13 +28,11 @@ var _ container.LazyContainer = (*FacadeContainer)(nil)
 // NewFacadeContainer создает и инициализирует новый экземпляр контейнера прикладных фасадов FacadeContainer.
 func NewFacadeContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *FacadeContainer {
 	return &FacadeContainer{
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(FacadeContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }

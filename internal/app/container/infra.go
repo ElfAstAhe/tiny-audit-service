@@ -6,8 +6,6 @@ import (
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/infra/metrics"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 )
 
 // InfraContainer structures a lazy-loaded lifecycle dependency injection container managing cross-cutting telemetry metrics and broker notification routers.
@@ -22,13 +20,11 @@ var _ container.LazyContainer = (*InfraContainer)(nil)
 // NewInfraContainer acts as a factory constructor deploying structural configuration, logger, and orchestrator boundaries.
 func NewInfraContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *InfraContainer {
 	return &InfraContainer{
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(InfraContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }
@@ -41,11 +37,6 @@ func (ic *InfraContainer) Init(ctx context.Context) error {
 	if err != nil {
 		return errs.NewContainerError(ic.GetName(), "container init: register providers failed", err)
 	}
-
-	// setup metrics
-	metrics.InitHTTPMetrics()
-	metrics.InitRepositoryMetrics()
-	metrics.InitBrokerSenderMetrics()
 
 	return nil
 }

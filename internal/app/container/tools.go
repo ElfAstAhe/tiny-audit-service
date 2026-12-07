@@ -6,7 +6,6 @@ import (
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 )
 
 // Константы, определяющие строковые идентификаторы инстансов криптографических утилит, хелперов и JWT-инструментов в DI-контейнере.
@@ -23,17 +22,17 @@ const (
 	// InstanceKeysHelper определяет имя инстанса хелпера для управления асимметричными ключами RSA-2048.
 	InstanceKeysHelper string = "rsa-2048-keys-helper"
 
-	// InstanceJWTHelper определяет имя инстанса базового хелпера для работы с JWT-токенами.
-	InstanceJWTHelper string = "jwt-helper"
+	// InstanceJWTExtractorHelper определяет наименование хелпера экстракции артефактов JWT
+	InstanceJWTExtractorHelper string = "jwt-extractor-helper"
 
-	// InstanceJWTHTTPHelper определяет имя инстанса хелпера работы с JWT-токенами в HTTP-запросах.
-	InstanceJWTHTTPHelper string = "jwt-http-helper"
+	// InstanceJWTExtractorHTTPHelper определяет наименование хелпера экстракции артефактов JWT для http запросов
+	InstanceJWTExtractorHTTPHelper string = "jwt-extractor-http-helper"
 
-	// InstanceJWTGRPCHelper определяет имя инстанса хелпера работы с JWT-токенами в gRPC-контексте.
-	InstanceJWTGRPCHelper string = "jwt-grpc-helper"
+	// InstanceJWTExtractorGRPCHelper определяет наименование хелпера экстракции артефактов JWT для gRPC запросов
+	InstanceJWTExtractorGRPCHelper string = "jwt-extractor-grpc-helper"
 
-	// InstanceAuthHelper определяет имя инстанса хелпера проверки авторизации субъектов.
-	InstanceAuthHelper string = "auth-helper"
+	// InstanceJWTAuthenticator определяет наименование инстанса аутентификатора
+	InstanceJWTAuthenticator string = "jwt-authenticator"
 )
 
 // ToolsContainer представляет собой ленивый (lazy) DI-контейнер для управления
@@ -48,13 +47,11 @@ var _ container.LazyContainer = (*ToolsContainer)(nil)
 // NewToolsContainer создает и инициализирует новый экземпляр ленивого контейнера инструментов ToolsContainer.
 func NewToolsContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *ToolsContainer {
 	return &ToolsContainer{
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(ToolsContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }
@@ -66,10 +63,10 @@ func (tc *ToolsContainer) Init(ctx context.Context) error {
 		tc.RegisterProvider(InstanceDataCipher, tc.providerDataCipher),
 		tc.RegisterProvider(InstanceDataCipherHelper, tc.providerDataCipherHelper),
 		tc.RegisterProvider(InstanceKeysHelper, tc.providerKeysHelper),
-		tc.RegisterProvider(InstanceJWTHelper, tc.providerJWTHelper),
-		tc.RegisterProvider(InstanceJWTHTTPHelper, tc.providerJWTHTTPHelper),
-		tc.RegisterProvider(InstanceJWTGRPCHelper, tc.providerJWTGRPCHelper),
-		tc.RegisterProvider(InstanceAuthHelper, tc.providerAuthHelper),
+		tc.RegisterProvider(InstanceJWTExtractorHelper, tc.providerJWTExtractorHelper),
+		tc.RegisterProvider(InstanceJWTExtractorHTTPHelper, tc.providerJWTExtractorHTTPHelper),
+		tc.RegisterProvider(InstanceJWTExtractorGRPCHelper, tc.providerJWTExtractorGRPCHelper),
+		tc.RegisterProvider(InstanceJWTAuthenticator, tc.providerJWTAuthenticator),
 	)
 	if err != nil {
 		return errs.NewContainerError(tc.GetName(), "container init: register providers failed", err)
