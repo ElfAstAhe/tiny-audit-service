@@ -22,17 +22,14 @@ const (
 	// InstanceKeysHelper определяет имя инстанса хелпера для управления асимметричными ключами RSA-2048.
 	InstanceKeysHelper string = "rsa-2048-keys-helper"
 
-	// InstanceJWTExtractorHelper определяет наименование хелпера экстракции артефактов JWT
-	InstanceJWTExtractorHelper string = "jwt-extractor-helper"
+	// InstanceJWTExtractor определяет наименование хелпера экстракции артефактов JWT
+	InstanceJWTExtractor string = "jwt-extractor"
 
-	// InstanceJWTExtractorHTTPHelper определяет наименование хелпера экстракции артефактов JWT для http запросов
-	InstanceJWTExtractorHTTPHelper string = "jwt-extractor-http-helper"
+	// InstanceHTTPExtractor определяет наименование хелпера экстракции артефактов JWT для http запросов
+	InstanceHTTPExtractor string = "http-extractor"
 
-	// InstanceJWTExtractorGRPCHelper определяет наименование хелпера экстракции артефактов JWT для gRPC запросов
-	InstanceJWTExtractorGRPCHelper string = "jwt-extractor-grpc-helper"
-
-	// InstanceJWTAuthenticator определяет наименование инстанса аутентификатора
-	InstanceJWTAuthenticator string = "jwt-authenticator"
+	// InstanceGRPCExtractor определяет наименование хелпера экстракции артефактов JWT для gRPC запросов
+	InstanceGRPCExtractor string = "grpc-extractor"
 )
 
 // ToolsContainer представляет собой ленивый (lazy) DI-контейнер для управления
@@ -59,14 +56,13 @@ func NewToolsContainer(
 // Init выполняет первичную инициализацию контейнера ToolsContainer, регистрируя провайдеры для всех криптографических хелперов и шифров.
 func (tc *ToolsContainer) Init(ctx context.Context) error {
 	err := errors.Join(
-		tc.RegisterProvider(InstanceHashCipher, tc.providerHashCipher),
-		tc.RegisterProvider(InstanceDataCipher, tc.providerDataCipher),
-		tc.RegisterProvider(InstanceDataCipherHelper, tc.providerDataCipherHelper),
-		tc.RegisterProvider(InstanceKeysHelper, tc.providerKeysHelper),
-		tc.RegisterProvider(InstanceJWTExtractorHelper, tc.providerJWTExtractorHelper),
-		tc.RegisterProvider(InstanceJWTExtractorHTTPHelper, tc.providerJWTExtractorHTTPHelper),
-		tc.RegisterProvider(InstanceJWTExtractorGRPCHelper, tc.providerJWTExtractorGRPCHelper),
-		tc.RegisterProvider(InstanceJWTAuthenticator, tc.providerJWTAuthenticator),
+		tc.RegisterProvider(InstanceHashCipher, tc.producerHashCipher),
+		tc.RegisterProvider(InstanceDataCipher, tc.producerDataCipher),
+		tc.RegisterProvider(InstanceDataCipherHelper, tc.producerDataCipherHelper),
+		tc.RegisterProvider(InstanceKeysHelper, tc.producerKeysHelper),
+		tc.RegisterProvider(InstanceJWTExtractor, tc.producerJWTExtractor),
+		tc.RegisterProvider(InstanceHTTPExtractor, tc.producerHTTPExtractor),
+		tc.RegisterProvider(InstanceGRPCExtractor, tc.producerGRPCExtractor),
 	)
 	if err != nil {
 		return errs.NewContainerError(tc.GetName(), "container init: register providers failed", err)

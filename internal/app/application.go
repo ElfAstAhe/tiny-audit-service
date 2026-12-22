@@ -36,36 +36,37 @@ func NewApplication(opts ...Option) (*Application, error) {
 	// embed
 	res.BaseApplication = app.NewBaseApplication(
 		app.WithOrchestrator(orch),
-		app.WithLogger(res.log),
 		app.WithCloseTimeout(res.conf.App.CloseTimeout),
 		app.WithStopTimeout(res.conf.App.StopTimeout),
 	)
 	// orchestrator and containers
 	err := errors.Join(
 		// app container
-		res.GetOrchestrator().Register(container.NewAppContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewAppContainer(res.GetOrchestrator())),
 		// tools container
-		res.GetOrchestrator().Register(container.NewToolsContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewToolsContainer(res.GetOrchestrator())),
+		// auth container
+		res.GetOrchestrator().Register(container.NewAuthContainer(res.GetOrchestrator())),
 		// client container
-		res.GetOrchestrator().Register(container.NewClientContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewClientContainer(res.GetOrchestrator())),
 		// infra container
-		res.GetOrchestrator().Register(container.NewInfraContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewInfraContainer(res.GetOrchestrator())),
 		// postgres container
-		res.GetOrchestrator().Register(container.NewPgContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewPgContainer(res.GetOrchestrator())),
 		// repository container
-		res.GetOrchestrator().Register(container.NewRepositoryContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewRepositoryContainer(res.GetOrchestrator())),
 		// use case container
-		res.GetOrchestrator().Register(container.NewUseCaseContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewUseCaseContainer(res.GetOrchestrator())),
 		// facade container
-		res.GetOrchestrator().Register(container.NewFacadeContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewFacadeContainer(res.GetOrchestrator())),
 		// services container (inner kitchen)
-		res.GetOrchestrator().Register(container.NewServiceContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewServiceContainer(res.GetOrchestrator())),
 		// worker container
-		res.GetOrchestrator().Register(container.NewWorkerContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewWorkerContainer(res.GetOrchestrator())),
 		// http container
-		res.GetOrchestrator().Register(container.NewHTTPContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewHTTPContainer(res.GetOrchestrator())),
 		// gRPC container
-		res.GetOrchestrator().Register(container.NewGRPCContainer(res.GetOrchestrator(), res.log)),
+		res.GetOrchestrator().Register(container.NewGRPCContainer(res.GetOrchestrator())),
 	)
 	if err != nil {
 		return nil, errs.NewCommonError("application create failed", err)
@@ -83,7 +84,9 @@ func (app *Application) Init() error {
 	}
 	err = errors.Join(
 		appCnt.RegisterInstance(container.InstanceApplication, app),
-		appCnt.RegisterInstance(container.InstanceApplicationReady, app.IsReady),
+		appCnt.RegisterInstance(container.InstanceApplicationReadyz, app.IsReady),
+		appCnt.RegisterInstance(container.InstanceApplicationLivez, app.IsAlive),
+		appCnt.RegisterInstance(container.InstanceApplicationStartupz, app.IsStarted),
 	)
 	if err != nil {
 		return errs.NewCommonError("app init", err)

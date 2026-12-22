@@ -13,24 +13,22 @@ import (
 // DataAudit представляет собой декоратор контроля доступа (RBAC) для фасада facade.DataAudit,
 // перехватывающий вызовы для валидации ролей пользователя (Subject) в контексте выполнения.
 type DataAudit struct {
-	authHelper auth.Helper
-	next       facade.DataAudit
+	next facade.DataAudit
 }
 
 var _ facade.DataAudit = (*DataAudit)(nil)
 
 // NewDataAudit создает и инициализирует новый экземпляр RBAC-декоратора DataAudit.
-func NewDataAudit(helper auth.Helper, next facade.DataAudit) *DataAudit {
+func NewDataAudit(next facade.DataAudit) *DataAudit {
 	return &DataAudit{
-		authHelper: helper,
-		next:       next,
+		next: next,
 	}
 }
 
 // Audit извлекает субъект из контекста и проверяет наличие ролей Writer или Admin перед передачей вызова на запись аудит-лога данных.
 func (da *DataAudit) Audit(ctx context.Context, data *dto.DataAuditDTO) error {
 	// subject
-	subj, err := da.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return errs.NewBllForbiddenError("DataAuditFacadeImpl.Audit", "retrieve subject", err)
 	}
@@ -45,7 +43,7 @@ func (da *DataAudit) Audit(ctx context.Context, data *dto.DataAuditDTO) error {
 // ListByPeriod извлекает субъект из контекста и проверяет наличие ролей Reader или Admin перед чтением логов данных за период.
 func (da *DataAudit) ListByPeriod(ctx context.Context, auditPeriod *dto.AuditPeriodDTO) ([]*dto.DataAuditDTO, error) {
 	// subject
-	subj, err := da.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, errs.NewBllForbiddenError("DataAuditFacadeImpl.ListByPeriod", "retrieve subject", err)
 	}
@@ -60,7 +58,7 @@ func (da *DataAudit) ListByPeriod(ctx context.Context, auditPeriod *dto.AuditPer
 // ListByInstance извлекает субъект из контекста и проверяет наличие ролей Reader или Admin перед поиском логов конкретного экземпляра сущности.
 func (da *DataAudit) ListByInstance(ctx context.Context, auditInstance *dto.AuditInstanceDTO) ([]*dto.DataAuditDTO, error) {
 	// subject
-	subj, err := da.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, errs.NewBllForbiddenError("DataAuditFacadeImpl.ListByInstance", "retrieve subject", err)
 	}

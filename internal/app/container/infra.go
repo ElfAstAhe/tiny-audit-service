@@ -8,6 +8,10 @@ import (
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
 )
 
+const (
+	InstanceHealthMonitoring string = "health-monitoring"
+)
+
 // InfraContainer structures a lazy-loaded lifecycle dependency injection container managing cross-cutting telemetry metrics and broker notification routers.
 type InfraContainer struct {
 	*container.BaseLazyContainer // Generic framework-level baseline container orchestration handle
@@ -33,7 +37,9 @@ func NewInfraContainer(
 //
 //goland:noinspection GoUnusedParameter
 func (ic *InfraContainer) Init(ctx context.Context) error {
-	err := errors.Join()
+	err := errors.Join(
+		ic.RegisterProvider(InstanceHealthMonitoring, ic.producerHealthMonitoring),
+	)
 	if err != nil {
 		return errs.NewContainerError(ic.GetName(), "container init: register providers failed", err)
 	}

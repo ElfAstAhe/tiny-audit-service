@@ -11,6 +11,9 @@ const (
 	// ToolsContainerName определяет имя контейнера вспомогательных инструментов и утилит.
 	ToolsContainerName string = "tools-container"
 
+	// AuthContainerName определяет имя контейнера инструментов аутентификации.
+	AuthContainerName string = "auth-container"
+
 	// ClientContainerName определяет имя контейнера внешних клиентов и брокеров сообщений (AMQP/Kafka).
 	ClientContainerName string = "client-container"
 

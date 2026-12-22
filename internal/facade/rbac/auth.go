@@ -13,27 +13,24 @@ import (
 // AuthAudit представляет собой декоратор контроля доступа (RBAC) для фасада facade.AuthAudit,
 // перехватывающий вызовы для валидации ролей пользователя (Subject) в контексте выполнения.
 type AuthAudit struct {
-	authHelper auth.Helper
-	next       facade.AuthAudit
+	next facade.AuthAudit
 }
 
 var _ facade.AuthAudit = (*AuthAudit)(nil)
 
 // NewAuthAudit создает и инициализирует новый экземпляр RBAC-декоратора AuthAudit.
 func NewAuthAudit(
-	helper auth.Helper,
 	next facade.AuthAudit,
 ) *AuthAudit {
 	return &AuthAudit{
-		authHelper: helper,
-		next:       next,
+		next: next,
 	}
 }
 
 // Audit извлекает субъект из контекста и проверяет наличие ролей Writer или Admin перед передачей вызова на запись аудит-лога.
 func (aa *AuthAudit) Audit(ctx context.Context, data *dto.AuthAuditDTO) error {
 	// subject
-	subj, err := aa.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return errs.NewBllForbiddenError("AuthAuditFacadeImpl.Audit", "retrieve subject", err)
 	}
@@ -48,7 +45,7 @@ func (aa *AuthAudit) Audit(ctx context.Context, data *dto.AuthAuditDTO) error {
 // ListByPeriod извлекает субъект из контекста и проверяет наличие ролей Reader или Admin перед чтением логов за период.
 func (aa *AuthAudit) ListByPeriod(ctx context.Context, auditPeriod *dto.AuditPeriodDTO) ([]*dto.AuthAuditDTO, error) {
 	// subject
-	subj, err := aa.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, errs.NewBllForbiddenError("AuthAuditFacadeImpl.ListByPeriod", "retrieve subject", err)
 	}
@@ -63,7 +60,7 @@ func (aa *AuthAudit) ListByPeriod(ctx context.Context, auditPeriod *dto.AuditPer
 // ListByUsername извлекает субъект из контекста и проверяет наличие ролей Reader или Admin перед поиском логов по имени пользователя.
 func (aa *AuthAudit) ListByUsername(ctx context.Context, auditUser *dto.AuditUserDTO) ([]*dto.AuthAuditDTO, error) {
 	// subject
-	subj, err := aa.authHelper.SubjectFromContext(ctx)
+	subj, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, errs.NewBllForbiddenError("AuthAuditFacadeImpl.ListByUsername", "retrieve subject", err)
 	}

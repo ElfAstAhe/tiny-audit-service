@@ -57,14 +57,13 @@ func NewAuditClient[D any](options ...Option[D]) (*AuditClient[D], error) {
 		name:          fmt.Sprintf(auditClientNameTemplate, opts.Pool.Name),
 		opts:          opts,
 		tokenProvider: opts.TokenProvider,
-		log:           opts.Pool.Logger.GetLogger(fmt.Sprintf(auditClientNameTemplate, opts.Pool.Name)),
+		log:           logger.GetLogger(fmt.Sprintf(auditClientNameTemplate, opts.Pool.Name)),
 	}
 	// base
 	base, err := client.NewBaseAuditClient[D](
 		client.WithName[D](res.name),
 		client.WithAuditAction[D](opts.AuditAction),
 		client.WithTokenProvider[D](opts.TokenProvider),
-		client.WithLogger[D](opts.Pool.Logger),
 		client.WithPoolWorkerCount[D](opts.Pool.WorkerCount),
 		client.WithPoolDataCapacity[D](opts.Pool.DataCapacity),
 		client.WithPoolCompleteProcess[D](opts.Pool.CompleteProcess),

@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	mocks2 "github.com/ElfAstAhe/go-service-template/pkg/logger/mocks"
 	"github.com/ElfAstAhe/tiny-audit-service/pkg/client"
 	"github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth/mocks"
 	"github.com/stretchr/testify/assert"
@@ -30,7 +29,6 @@ func TestNewOptions_Defaults(t *testing.T) {
 }
 
 func TestOptions_FluentAPI(t *testing.T) {
-	mockLogger := mocks2.NewMockLogger(t)
 	mockProvider := mocks.NewMockTokenProvider(t)
 	certPool := x509.NewCertPool()
 	var dummyAction client.AuditAction[string] = func(ctx context.Context, workerIndex int, data string, token string) error { return nil }
@@ -51,7 +49,6 @@ func TestOptions_FluentAPI(t *testing.T) {
 	WithStopTimeout[string](time.Second * 4)(opts)
 	WithTokenProvider[string](mockProvider)(opts)
 	withAuditAction[string](dummyAction)(opts)
-	WithLogger[string](mockLogger)(opts)
 
 	assert.Equal(t, "grpc-audit-pool", opts.Pool.Name)
 	assert.Equal(t, "127.0.0.1:9090", opts.Target)
@@ -67,11 +64,9 @@ func TestOptions_FluentAPI(t *testing.T) {
 	assert.Equal(t, time.Second*4, opts.Pool.StopTimeout)
 	assert.Equal(t, mockProvider, opts.TokenProvider)
 	assert.NotNil(t, opts.AuditAction)
-	assert.Equal(t, mockLogger, opts.Pool.Logger)
 }
 
 func TestOptions_Validate(t *testing.T) {
-	mockLogger := mocks2.NewMockLogger(t)
 	mockProvider := mocks.NewMockTokenProvider(t)
 	var dummyAction client.AuditAction[string] = func(ctx context.Context, workerIndex int, data string, token string) error { return nil }
 
@@ -84,7 +79,6 @@ func TestOptions_Validate(t *testing.T) {
 			name: "valid options",
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -94,7 +88,6 @@ func TestOptions_Validate(t *testing.T) {
 			name: "empty pool name",
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "   "
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -105,7 +98,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.Pool.WorkerCount = 0
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -116,7 +108,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.Pool.DataCapacity = -10
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -127,17 +118,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.Pool.StopTimeout = 0
-				o.Pool.Logger = mockLogger
-				o.TokenProvider = mockProvider
-				o.AuditAction = dummyAction
-			},
-			wantErr: true,
-		},
-		{
-			name: "nil pool logger",
-			modify: func(o *Options[string]) {
-				o.Pool.Name = "valid-pool"
-				o.Pool.Logger = nil
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -147,7 +127,6 @@ func TestOptions_Validate(t *testing.T) {
 			name: "nil token provider",
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = nil
 				o.AuditAction = dummyAction
 			},
@@ -157,7 +136,6 @@ func TestOptions_Validate(t *testing.T) {
 			name: "nil audit action",
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = nil
 			},
@@ -168,7 +146,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.Target = ""
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -179,7 +156,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.ConnTimeout = 0
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -190,7 +166,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.IdleTimeout = -time.Second
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -201,7 +176,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.KeepAliveTime = 0
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},
@@ -212,7 +186,6 @@ func TestOptions_Validate(t *testing.T) {
 			modify: func(o *Options[string]) {
 				o.Pool.Name = "valid-pool"
 				o.KeepAliveTimeout = 0
-				o.Pool.Logger = mockLogger
 				o.TokenProvider = mockProvider
 				o.AuditAction = dummyAction
 			},

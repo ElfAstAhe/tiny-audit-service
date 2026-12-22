@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/jsonutils"
 	"github.com/go-openapi/swag/typeutils"
+	"github.com/go-openapi/validate"
 )
 
 // DataAuditDTO data audit d t o
@@ -87,8 +88,8 @@ func (m *DataAuditDTO) validateValues(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Values); i++ {
-		if typeutils.IsZero(m.Values[i]) { // not required
-			continue
+		if m.Values[i] == nil {
+			return validate.Required("values"+"."+strconv.Itoa(i), "body", m.Values[i])
 		}
 
 		if m.Values[i] != nil {
@@ -132,7 +133,7 @@ func (m *DataAuditDTO) contextValidateValues(ctx context.Context, formats strfmt
 		if m.Values[i] != nil {
 
 			if typeutils.IsZero(m.Values[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Values[i].ContextValidate(ctx, formats); err != nil {

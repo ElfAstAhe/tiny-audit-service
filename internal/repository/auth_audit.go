@@ -64,13 +64,13 @@ func NewAuthAudit(
 }
 
 // GetTail возвращает список идентификаторов старых записей аудита, созданных до указанной даты.
-func (aa *AuthAudit) GetTail(ctx context.Context, tailDate time.Time) ([]string, error) {
+func (aa *AuthAudit) GetTail(ctx context.Context, tailDate time.Time, limit int) ([]string, error) {
 	// fail fast
 	if tailDate.IsZero() {
 		return []string{}, errs.NewInvalidArgumentError("TailDate", "tail date is required")
 	}
 	// act
-	res, err := aa.GetHelper().List(ctx, statementAuthGetTail, tailDate)
+	res, err := aa.GetHelper().List(ctx, statementAuthGetTail, tailDate, limit)
 	if err != nil {
 		return []string{}, errs.NewDalError("AuthAudit.GetTail", "List failed", err)
 	}

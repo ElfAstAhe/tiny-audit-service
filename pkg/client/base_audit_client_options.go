@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/worker"
 	"github.com/ElfAstAhe/go-service-template/pkg/utils"
 	"github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth"
@@ -58,9 +57,6 @@ func (aco *BaseAuditClientOptions[D]) Validate() error {
 	}
 	if aco.Pool.StopTimeout <= 0 {
 		return errs.NewTlCommonError("Validate", "stop timeout is required", nil)
-	}
-	if utils.IsNil(aco.Pool.Logger) {
-		return errs.NewTlCommonError("Validate", "logger is required", nil)
 	}
 	if utils.IsNil(aco.TokenProvider) {
 		return errs.NewTlCommonError("Validate", "token provider is required", nil)
@@ -118,12 +114,5 @@ func WithTokenProvider[D any](provider auth.TokenProvider) BaseAuditClientOption
 func WithAuditAction[D any](action AuditAction[D]) BaseAuditClientOption[D] {
 	return func(options *BaseAuditClientOptions[D]) {
 		options.AuditAction = action
-	}
-}
-
-// WithLogger конфигурирует логгер для записи системных событий клиента.
-func WithLogger[D any](log logger.Logger) BaseAuditClientOption[D] {
-	return func(options *BaseAuditClientOptions[D]) {
-		options.Pool.Logger = log
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
+	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/broker"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/worker"
 	"github.com/ElfAstAhe/tiny-audit-service/internal/transport/worker/dto"
@@ -24,6 +25,7 @@ type LoginAttempts struct {
 	batchSize          int
 	batchReadTimeout   time.Duration
 	acknowledgeTimeout time.Duration
+	log                logger.Logger
 }
 
 var _ worker.Scheduler = (*LoginAttempts)(nil)
@@ -49,13 +51,13 @@ func NewLoginAttempts(options ...LoginAttemptsOption) (*LoginAttempts, error) {
 		batchSize:          opts.BatchSize,
 		batchReadTimeout:   opts.BatchReadTimeout,
 		acknowledgeTimeout: opts.AcknowledgeTimeout,
+		log:                logger.GetLogger(opts.Name),
 	}
 	// scheduler dispatcher
 	dispatcher, err := worker.NewPeriodicDispatcher[*dto.LoginAttemptWorkerJob](
 		worker.WithPeriodicDispatcherName[*dto.LoginAttemptWorkerJob](opts.Name),
 		worker.WithPeriodicDispatcherStopTimeout[*dto.LoginAttemptWorkerJob](opts.DispatcherOpts.StopTimeout),
 		worker.WithPeriodicDispatcherDataProvider[*dto.LoginAttemptWorkerJob](res.dataProvider),
-		worker.WithPeriodicDispatcherLogger[*dto.LoginAttemptWorkerJob](opts.Logger),
 		worker.WithPeriodicDispatcherPoolWorkerCount[*dto.LoginAttemptWorkerJob](opts.DispatcherOpts.WorkerCount),
 		worker.WithPeriodicDispatcherPoolDataCapacity[*dto.LoginAttemptWorkerJob](opts.DispatcherOpts.DataCapacity),
 		worker.WithPeriodicDispatcherPoolCompleteProcess[*dto.LoginAttemptWorkerJob](opts.DispatcherOpts.CompleteProcess),
@@ -73,8 +75,8 @@ func NewLoginAttempts(options ...LoginAttemptsOption) (*LoginAttempts, error) {
 }
 
 func (la *LoginAttempts) dataProvider(ctx context.Context, eventTime time.Time) ([]*dto.LoginAttemptWorkerJob, error) {
-	la.GetLogger().Debugf("login attempts receiver %s time event %s data provider start", la.GetName(), eventTime.Format(time.DateTime))
-	defer la.GetLogger().Debugf("login attempts receiver %s time event %s data provider finish", la.GetName(), eventTime.Format(time.DateTime))
+	la.log.Debugf("login attempts receiver %s time event %s data provider start", la.GetName(), eventTime.Format(time.DateTime))
+	defer la.log.Debugf("login attempts receiver %s time event %s data provider finish", la.GetName(), eventTime.Format(time.DateTime))
 
 	resData := make([]*dto.LoginAttemptWorkerJob, 0, la.batchSize)
 
@@ -143,8 +145,8 @@ func (la *LoginAttempts) dataProvider(ctx context.Context, eventTime time.Time) 
 }
 
 func (la *LoginAttempts) storeAuthAudit(ctx context.Context, workerIndex int, data *dto.LoginAttemptWorkerJob) error {
-	la.GetLogger().Debugf("login attempts receiver %s worker %v store auth audit start", la.GetName(), workerIndex)
-	defer la.GetLogger().Debugf("login attempts receiver %s worker %v store auth audit finish", la.GetName(), workerIndex)
+	la.log.Debugf("login attempts receiver %s worker %v store auth audit start", la.GetName(), workerIndex)
+	defer la.log.Debugf("login attempts receiver %s worker %v store auth audit finish", la.GetName(), workerIndex)
 
 	err := la.authAuditUC.Audit(ctx, mapper.MapLoginAttemptEventDTOToAuthAuditModel(data.Data))
 

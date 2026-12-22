@@ -50,7 +50,7 @@ func NewBaseAuditClient[D any](options ...BaseAuditClientOption[D]) (*BaseAuditC
 		totalLost:     new(atomic.Int32),
 		tokenProvider: opts.TokenProvider,
 		auditAction:   opts.AuditAction,
-		log:           opts.Pool.Logger.GetLogger(fmt.Sprintf(baseAuditClientNameTemplate, opts.Pool.Name)),
+		log:           logger.GetLogger(fmt.Sprintf(baseAuditClientNameTemplate, opts.Pool.Name)),
 	}
 	// pool
 	workerPool, err := worker.NewBoundedPool[D](
@@ -60,7 +60,6 @@ func NewBaseAuditClient[D any](options ...BaseAuditClientOption[D]) (*BaseAuditC
 		worker.WithPoolCompleteProcess[D](opts.Pool.CompleteProcess),
 		worker.WithBoundedPoolStopTimeout[D](opts.Pool.StopTimeout),
 		worker.WithBoundedPoolJobHandler[D](res.jobHandler),
-		worker.WithBoundedPoolLogger[D](opts.Pool.Logger),
 	)
 	if err != nil {
 		return nil, errs.NewCommonError("failed to create worker pool", err)

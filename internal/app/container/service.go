@@ -56,7 +56,7 @@ func (sc *ServiceContainer) Init(initCtx context.Context) error {
 		return errs.NewContainerError(sc.GetName(), "container init: retrieve instance failed", err)
 	}
 	// init health checks
-	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+	dbInst, err := container.GetInstance[db.DB](InstanceDBPg)
 	if err != nil {
 		return errs.NewContainerError(sc.GetName(), "container init: retrieve instance failed", err)
 	}

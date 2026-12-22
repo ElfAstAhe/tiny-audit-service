@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ElfAstAhe/go-service-template/pkg/logger/mocks"
 	"github.com/ElfAstAhe/go-service-template/pkg/transport/worker"
 	mocks2 "github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth/mocks"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +20,6 @@ func TestNewBaseAuditClientOptions_Defaults(t *testing.T) {
 	assert.Equal(t, DefaultCompleteProcess, opts.Pool.CompleteProcess)
 	assert.Equal(t, worker.DefaultBoundedPoolStopTimeout, opts.Pool.StopTimeout)
 	assert.Empty(t, opts.Pool.Name)
-	assert.Nil(t, opts.Pool.Logger)
 }
 
 // Тестируем Fluent API (функции With...)
@@ -29,7 +27,6 @@ func TestWithFunctions(t *testing.T) {
 	opts := NewBaseAuditClientOptions[string]()
 
 	// Инициализируем моки
-	mockLogger := mocks.NewMockLogger(t)
 	mockTokenProvider := mocks2.NewMockTokenProvider(t)
 	var dummyAction AuditAction[string] = func(ctx context.Context, workerIndex int, data string, token string) error { return nil }
 
@@ -39,7 +36,6 @@ func TestWithFunctions(t *testing.T) {
 	WithPoolDataCapacity[string](128)(opts)
 	WithPoolCompleteProcess[string](false)(opts)
 	WithPoolStopTimeout[string](time.Second * 10)(opts)
-	WithLogger[string](mockLogger)(opts)
 	WithTokenProvider[string](mockTokenProvider)(opts)
 	WithAuditAction[string](dummyAction)(opts)
 
@@ -49,14 +45,12 @@ func TestWithFunctions(t *testing.T) {
 	assert.Equal(t, 128, opts.Pool.DataCapacity)
 	assert.False(t, opts.Pool.CompleteProcess)
 	assert.Equal(t, time.Second*10, opts.Pool.StopTimeout)
-	assert.Equal(t, mockLogger, opts.Pool.Logger)
 	assert.Equal(t, mockTokenProvider, opts.TokenProvider)
 	assert.NotNil(t, opts.AuditAction)
 }
 
 // Тестируем валидацию (Table-Driven Tests)
 func TestBaseAuditClientOptions_Validate(t *testing.T) {
-	mockLogger := mocks.NewMockLogger(t)
 	mockTokenProvider := mocks2.NewMockTokenProvider(t)
 	var dummyAction AuditAction[string] = func(ctx context.Context, workerIndex int, data string, token string) error { return nil }
 
@@ -64,7 +58,6 @@ func TestBaseAuditClientOptions_Validate(t *testing.T) {
 	validOpts := func() *BaseAuditClientOptions[string] {
 		opts := NewBaseAuditClientOptions[string]()
 		opts.Pool.Name = "valid-name"
-		opts.Pool.Logger = mockLogger
 		opts.TokenProvider = mockTokenProvider
 		opts.AuditAction = dummyAction
 		return opts
@@ -108,13 +101,6 @@ func TestBaseAuditClientOptions_Validate(t *testing.T) {
 				opts.Pool.StopTimeout = 0
 			},
 			wantErrText: "stop timeout is required",
-		},
-		{
-			name: "Error nil logger",
-			modify: func(opts *BaseAuditClientOptions[string]) {
-				opts.Pool.Logger = nil // Внимание: если utils.IsNil проверяет интерфейс, это сработает
-			},
-			wantErrText: "logger is required",
 		},
 		{
 			name: "Error nil token provider",

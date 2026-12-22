@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 )
 
 // Константы, определяющие строковые идентификаторы инстансов ядра приложения, конфигурации и логгера в DI-контейнере.
@@ -12,11 +11,11 @@ const (
 	// InstanceApplication определяет имя инстанса самого приложения в контейнере.
 	InstanceApplication string = "application"
 
-	// InstanceApplicationReady определяет имя инстанса функции или флага готовности приложения к работе.
-	InstanceApplicationReady string = "application-ready"
+	// InstanceApplicationReadyz определяет имя инстанса функции или флага готовности приложения к работе.
+	InstanceApplicationReadyz string = "application-readyz"
 
-	// InstanceApplicationHealth определяет имя инстанса проверки общего статуса здоровья приложения.
-	InstanceApplicationHealth string = "application-health"
+	InstanceApplicationLivez    string = "application-livez"
+	InstanceApplicationStartupz string = "application-startupz"
 
 	// InstanceConfig определяет имя инстанса корневого объекта конфигурации приложения.
 	InstanceConfig string = "config"
@@ -33,7 +32,6 @@ var _ container.Container = (*AppContainer)(nil)
 // NewAppContainer создает и инициализирует новый экземпляр базового контейнера AppContainer.
 func NewAppContainer(
 	orchestrator container.Orchestrator,
-	log logger.Logger,
 ) *AppContainer {
 	return &AppContainer{
 		BaseContainer: container.NewBaseContainer(

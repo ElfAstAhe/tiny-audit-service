@@ -10,4 +10,13 @@ const (
 
 	// RoleAdmin предоставляет полные административные права на управление системой аудита.
 	RoleAdmin string = "audit-admin"
+
+	// RoleOps предоставляет эксплуатационные права для сопровождения и диагностики системы аудита (pprof, status).
+	RoleOps string = "audit-ops"
+
+	// RoleMonitoring предоставляет сервисные права для сбора метрик и телеметрии системы аудита.
+	RoleMonitoring string = "audit-monitoring"
+
+	// RoleDeveloper предоставляет права разработчиков на просмотр документации API (Swagger) и отладку.
+	RoleDeveloper string = "audit-developer"
 )

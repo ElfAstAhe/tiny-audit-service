@@ -51,6 +51,8 @@ func NewClientContainer(
 }
 
 // Init выполняет первичную инициализацию контейнера ClientContainer, регистрируя провайдеры для всех брокер-клиентов и их опций.
+//
+//goland:noinspection DuplicatedCode
 func (cc *ClientContainer) Init(ctx context.Context) error {
 	err := errors.Join(
 		cc.RegisterProvider(InstanceLoginAttemptsKafkaReceiver, cc.providerLoginAttemptsKafkaReceiver),

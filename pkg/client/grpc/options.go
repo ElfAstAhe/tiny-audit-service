@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/ElfAstAhe/go-service-template/pkg/errs"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
 	"github.com/ElfAstAhe/go-service-template/pkg/utils"
 	"github.com/ElfAstAhe/tiny-audit-service/pkg/client"
 	"github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth"
@@ -82,9 +81,6 @@ func (co *Options[D]) Validate() error {
 	}
 	if co.Pool.StopTimeout <= 0 {
 		return errs.NewTlCommonError("Validate", "stop timeout is required", nil)
-	}
-	if utils.IsNil(co.Pool.Logger) {
-		return errs.NewTlCommonError("Validate", "logger is required", nil)
 	}
 	if utils.IsNil(co.TokenProvider) {
 		return errs.NewTlCommonError("Validate", "token provider is required", nil)
@@ -206,12 +202,5 @@ func WithTokenProvider[D any](provider auth.TokenProvider) Option[D] {
 func withAuditAction[D any](action client.AuditAction[D]) Option[D] {
 	return func(options *Options[D]) {
 		options.AuditAction = action
-	}
-}
-
-// WithLogger настраивает системный логгер для пула воркеров gRPC-клиента.
-func WithLogger[D any](log logger.Logger) Option[D] {
-	return func(options *Options[D]) {
-		options.Pool.Logger = log
 	}
 }

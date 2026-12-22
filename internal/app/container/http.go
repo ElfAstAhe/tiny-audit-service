@@ -16,6 +16,8 @@ const (
 
 	// InstanceHTTPRunner определяет имя инстанса запускаемого HTTP-сервера (Runner).
 	InstanceHTTPRunner string = "HTTPRunner"
+
+	InstanceHTTPAuthProviders string = "HTTPAuthProviders"
 )
 
 // HTTPContainer представляет собой ленивый (lazy) DI-контейнер для управления
@@ -36,7 +38,6 @@ func NewHTTPContainer(
 		BaseLazyContainer: container.NewBaseLazyContainer(
 			container.WithLazyName(HTTPContainerName),
 			container.WithLazyOrchestrator(orchestrator),
-			container.WithLazyLogger(log),
 		),
 	}
 }

@@ -7,35 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ElfAstAhe/go-service-template/pkg/logger"
-	"github.com/ElfAstAhe/go-service-template/pkg/logger/mocks"
 	"github.com/ElfAstAhe/tiny-audit-service/pkg/client/dto"
 	mocks2 "github.com/ElfAstAhe/tiny-auth-service/pkg/transport/auth/mocks"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
-// Вспомогательная функция для настройки базовых моков логгера,
-// так как BaseAuditClient активно пишет логи.
-func setupMockLogger(t *testing.T) logger.Logger {
-	mockLogger := mocks.NewMockLogger(t)
-	// Конструктор делает GetLogger, возвращаем этот же мок
-	mockLogger.On("GetLogger", mock.Anything).Return(mockLogger).Maybe()
-	// Игнорируем логирование, чтобы не засорять тест-кейс
-	mockLogger.On("Debug", mock.Anything).Return().Maybe()
-	mockLogger.On("Debugf", mock.Anything, mock.Anything).Return().Maybe()
-	mockLogger.On("Debugf", mock.Anything, mock.Anything, mock.Anything).Return().Maybe()
-	mockLogger.On("Warn", mock.Anything).Return().Maybe()
-	mockLogger.On("Warnf", mock.Anything, mock.Anything).Return().Maybe()
-
-	return mockLogger
-}
-
 // 1. Тестируем успешный путь прохождения данных через пул воркеров
 func TestBaseAuditClient_Success(t *testing.T) {
-	mockLogger := setupMockLogger(t)
-
 	mockTokenProvider := mocks2.NewMockTokenProvider(t)
 	mockTokenProvider.On("GetAccessToken").Return("super-secret-token", nil)
 
@@ -51,7 +30,6 @@ func TestBaseAuditClient_Success(t *testing.T) {
 
 	opts := []BaseAuditClientOption[*dto.AuthAuditDTO]{
 		WithName[*dto.AuthAuditDTO]("test-pool"),
-		WithLogger[*dto.AuthAuditDTO](mockLogger),
 		WithTokenProvider[*dto.AuthAuditDTO](mockTokenProvider),
 		WithAuditAction[*dto.AuthAuditDTO](dummyAction),
 		WithPoolWorkerCount[*dto.AuthAuditDTO](1),
@@ -88,7 +66,6 @@ func TestBaseAuditClient_Success(t *testing.T) {
 
 // 2. Тестируем переполнение очереди: когда TryPush возвращает false
 func TestBaseAuditClient_QueueOverflow(t *testing.T) {
-	mockLogger := setupMockLogger(t)
 	mockTokenProvider := mocks2.NewMockTokenProvider(t)
 
 	// Каналы для контролируемой блокировки воркера
@@ -109,7 +86,6 @@ func TestBaseAuditClient_QueueOverflow(t *testing.T) {
 
 	opts := []BaseAuditClientOption[*dto.AuthAuditDTO]{
 		WithName[*dto.AuthAuditDTO]("overflow-pool"),
-		WithLogger[*dto.AuthAuditDTO](mockLogger),
 		WithTokenProvider[*dto.AuthAuditDTO](mockTokenProvider),
 		WithAuditAction[*dto.AuthAuditDTO](blockingAction),
 		WithPoolWorkerCount[*dto.AuthAuditDTO](1),
@@ -166,15 +142,12 @@ func TestBaseAuditClient_QueueOverflow(t *testing.T) {
 
 // 3. Тестируем сценарий, когда TokenProvider падает с ошибкой
 func TestBaseAuditClient_TokenProviderError(t *testing.T) {
-	mockLogger := setupMockLogger(t)
-
 	mockTokenProvider := mocks2.NewMockTokenProvider(t)
 	mockTokenProvider.On("GetAccessToken").Return("", errors.New("vault connection refused"))
 
 	// Если токен упал, jobHandler сразу выходит, увеличивая счетчик
 	opts := []BaseAuditClientOption[*dto.AuthAuditDTO]{
 		WithName[*dto.AuthAuditDTO]("token-error-pool"),
-		WithLogger[*dto.AuthAuditDTO](mockLogger),
 		WithTokenProvider[*dto.AuthAuditDTO](mockTokenProvider),
 		WithAuditAction[*dto.AuthAuditDTO](func(ctx context.Context, wIdx int, d *dto.AuthAuditDTO, tkn string) error { return nil }),
 		WithPoolWorkerCount[*dto.AuthAuditDTO](1),

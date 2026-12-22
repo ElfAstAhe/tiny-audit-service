@@ -45,7 +45,7 @@ func NewAuthAuditClient(options ...Option[*dto.AuthAuditDTO]) (*AuthAuditClient,
 	// instance
 	res := &AuthAuditClient{
 		name: fmt.Sprintf(authAuditClientNameTemplate, opts.Pool.Name),
-		log:  opts.Pool.Logger.GetLogger(fmt.Sprintf(authAuditClientNameTemplate, opts.Pool.Name)),
+		log:  logger.GetLogger(fmt.Sprintf(authAuditClientNameTemplate, opts.Pool.Name)),
 	}
 	// embed
 	embed, err := NewAuditClient[*dto.AuthAuditDTO](append(options, withAuditAction[*dto.AuthAuditDTO](res.auditAction))...)

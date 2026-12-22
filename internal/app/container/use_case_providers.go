@@ -1,6 +1,8 @@
 package container
 
 import (
+	"fmt"
+
 	"github.com/ElfAstAhe/go-service-template/pkg/container"
 	"github.com/ElfAstAhe/go-service-template/pkg/db"
 	libdom "github.com/ElfAstAhe/go-service-template/pkg/domain"
@@ -13,29 +15,39 @@ import (
 	"github.com/ElfAstAhe/tiny-audit-service/internal/usecase/trace"
 )
 
-func (ucc *UseCaseContainer) providerUnitOfWork() (any, error) {
+func (ucc *UseCaseContainer) producerUnitOfWork() (any, error) {
 	tmInst, err := container.GetInstance[db.TransactionManager](InstanceTM)
 	if err != nil {
-		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceTM), err)
 	}
 
 	return libuc.NewUnitOfWork(tmInst, nil), nil
 }
 
-func (ucc *UseCaseContainer) providerAuthAuditUC() (any, error) {
+//goland:noinspection DuplicatedCode
+func (ucc *UseCaseContainer) producerAuthAuditRawUC() (any, error) {
 	uwInst, err := container.GetInstance[libdom.UnitOfWork](InstanceUnitOfWork)
 	if err != nil {
-		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceUnitOfWork), err)
 	}
-	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditTraceRepo)
+	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditRepo)
 	if err != nil {
-		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthAuditRepo), err)
 	}
 
 	return trace.NewAuthAuditUseCase("AuthAuditUseCase", usecase.NewAuthAudit(uwInst, authAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerAuthListByPeriodUC() (any, error) {
+func (ucc *UseCaseContainer) producerAuthAuditTraceUC() (any, error) {
+	authAuditRawUCInst, err := container.GetInstance[usecase.AuthAuditUseCase](InstanceAuthAuditRawUC)
+	if err != nil {
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthAuditRawUC), err)
+	}
+
+	return trace.NewAuthAuditUseCase("AuthAuditUseCase", authAuditRawUCInst), nil
+}
+
+func (ucc *UseCaseContainer) producerAuthListByPeriodRawUC() (any, error) {
 	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditTraceRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -44,7 +56,7 @@ func (ucc *UseCaseContainer) providerAuthListByPeriodUC() (any, error) {
 	return trace.NewAuthListByPeriodUseCase("AuthListByPeriodUseCase", usecase.NewAuthListByPeriod(authAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerAuthListByUsernameUC() (any, error) {
+func (ucc *UseCaseContainer) producerAuthListByUsernameRawUC() (any, error) {
 	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditTraceRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -53,7 +65,7 @@ func (ucc *UseCaseContainer) providerAuthListByUsernameUC() (any, error) {
 	return trace.NewAuthListByUsernameUseCase("AuthListByUsernameUseCase", usecase.NewAuthListByUsername(authAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerDataAuditUC() (any, error) {
+func (ucc *UseCaseContainer) producerDataAuditRawUC() (any, error) {
 	uwInst, err := container.GetInstance[libdom.UnitOfWork](InstanceUnitOfWork)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -66,7 +78,7 @@ func (ucc *UseCaseContainer) providerDataAuditUC() (any, error) {
 	return trace.NewDataAuditUseCase("DataAuditUseCase", usecase.NewDataAudit(uwInst, dataAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerDataListByPeriodUC() (any, error) {
+func (ucc *UseCaseContainer) producerDataListByPeriodRawUC() (any, error) {
 	dataAuditRepoInst, err := container.GetInstance[domain.DataAuditRepository](InstanceDataAuditTraceRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -75,7 +87,7 @@ func (ucc *UseCaseContainer) providerDataListByPeriodUC() (any, error) {
 	return trace.NewDataListByPeriodUseCase("DataListByPeriodUseCase", usecase.NewDataListByPeriod(dataAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerDataListByInstanceUC() (any, error) {
+func (ucc *UseCaseContainer) producerDataListByInstanceRawUC() (any, error) {
 	dataAuditRepoInst, err := container.GetInstance[domain.DataAuditRepository](InstanceDataAuditTraceRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -84,7 +96,7 @@ func (ucc *UseCaseContainer) providerDataListByInstanceUC() (any, error) {
 	return trace.NewDataListByInstanceUseCase("DataListByInstanceUseCase", usecase.NewDataListByInstance(dataAuditRepoInst)), nil
 }
 
-func (ucc *UseCaseContainer) providerAuthAuditTailGetUC() (any, error) {
+func (ucc *UseCaseContainer) producerAuthAuditTailGetRawUC() (any, error) {
 	tailRepoInst, err := container.GetInstance[libextdom.TailRepository[string]](InstanceAuthAuditRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -94,7 +106,7 @@ func (ucc *UseCaseContainer) providerAuthAuditTailGetUC() (any, error) {
 }
 
 //goland:noinspection DuplicatedCode
-func (ucc *UseCaseContainer) providerAuthAuditTailCutUC() (any, error) {
+func (ucc *UseCaseContainer) producerAuthAuditTailCutRawUC() (any, error) {
 	uwInst, err := container.GetInstance[libdom.UnitOfWork](InstanceUnitOfWork)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -107,7 +119,7 @@ func (ucc *UseCaseContainer) providerAuthAuditTailCutUC() (any, error) {
 	return libextuc.NewTailCut[string](uwInst, tailRepoInst), nil
 }
 
-func (ucc *UseCaseContainer) providerDataAuditTailGetUC() (any, error) {
+func (ucc *UseCaseContainer) producerDataAuditTailGetRawUC() (any, error) {
 	tailRepoInst, err := container.GetInstance[libextdom.TailRepository[string]](InstanceDataAuditRepo)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
@@ -117,7 +129,7 @@ func (ucc *UseCaseContainer) providerDataAuditTailGetUC() (any, error) {
 }
 
 //goland:noinspection DuplicatedCode
-func (ucc *UseCaseContainer) providerDataAuditTailCutUC() (any, error) {
+func (ucc *UseCaseContainer) producerDataAuditTailCutRawUC() (any, error) {
 	uwInst, err := container.GetInstance[libdom.UnitOfWork](InstanceUnitOfWork)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)

@@ -13,10 +13,10 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-func (pc *PgContainer) providerDB() (any, error) {
+func (pc *PgContainer) producerDBPg() (any, error) {
 	confInst, err := container.GetInstance[*config.Config](InstanceConfig)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceConfig), err)
 	}
 	res, err := postgres.New(
 		postgres.WithDriverName(confInst.DB.Driver),
@@ -29,59 +29,59 @@ func (pc *PgContainer) providerDB() (any, error) {
 		postgres.WithMaxOpenConnections(confInst.DB.MaxOpenConns),
 	)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceDB), err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceDBPg), err)
 	}
 
 	return res, nil
 }
 
-func (pc *PgContainer) providerDBExecutor() (any, error) {
-	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+func (pc *PgContainer) producerDBPgExecutor() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDBPg)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceDBPg), err)
 	}
 	execInst, ok := dbInst.(db.Executor)
 	if !ok {
-		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not Executor interface, create %s instance failed", InstanceDBExecutor), err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not Executor interface, create %s instance failed", InstanceDBPgExecutor), err)
 	}
 
 	return execInst, nil
 }
 
-func (pc *PgContainer) providerDBErrorDecipher() (any, error) {
-	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+func (pc *PgContainer) producerDBPgErrorDecipher() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDBPg)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceDBPg), err)
 	}
 	edInst, ok := dbInst.(db.ErrorDecipher)
 	if !ok {
-		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not ErrorDecipher interface, create %s instance failed", InstanceDBErrorDecipher), err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: db is not ErrorDecipher interface, create %s instance failed", InstanceDBPgErrorDecipher), err)
 	}
 
 	return edInst, nil
 }
 
-func (pc *PgContainer) providerDBMigrator() (any, error) {
-	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+func (pc *PgContainer) producerDBPgMigrator() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDBPg)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceDBPg), err)
 	}
 	res, err := goose.NewDBMigrator(dbInst)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: create %s instance failed", InstanceDBMigrator), err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("producer: create %s instance failed", InstanceDBPgMigrator), err)
 	}
 	err = res.Initialize()
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: initialize %s instance failed", InstanceDBMigrator), err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("producer: initialize %s instance failed", InstanceDBPgMigrator), err)
 	}
 
 	return res, nil
 }
 
-func (pc *PgContainer) providerTM() (any, error) {
-	dbInst, err := container.GetInstance[db.DB](InstanceDB)
+func (pc *PgContainer) producerTM() (any, error) {
+	dbInst, err := container.GetInstance[db.DB](InstanceDBPg)
 	if err != nil {
-		return nil, errs.NewContainerError(pc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(pc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceDBPg), err)
 	}
 
 	return db.NewTxManager(dbInst), nil
