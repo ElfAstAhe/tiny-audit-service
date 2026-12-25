@@ -39,21 +39,50 @@ func (ucc *UseCaseContainer) producerAuthAuditRawUC() (any, error) {
 }
 
 func (ucc *UseCaseContainer) producerAuthAuditTraceUC() (any, error) {
-	authAuditRawUCInst, err := container.GetInstance[usecase.AuthAuditUseCase](InstanceAuthAuditRawUC)
+	rawUCInst, err := container.GetInstance[usecase.AuthAuditUseCase](InstanceAuthAuditRawUC)
 	if err != nil {
 		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthAuditRawUC), err)
 	}
 
-	return trace.NewAuthAuditUseCase("AuthAuditUseCase", authAuditRawUCInst), nil
+	return trace.NewAuthAuditUseCase("AuthAuditUseCase", rawUCInst), nil
+}
+
+// producerAuthAuditUC сборка финального usecase.AuthAuditUseCase
+func (ucc *UseCaseContainer) producerAuthAuditUC() (any, error) {
+	traceUCInst, err := container.GetInstance[usecase.AuthAuditUseCase](InstanceAuthAuditTraceUC)
+	if err != nil {
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthAuditTraceUC), err)
+	}
+
+	return traceUCInst, nil
 }
 
 func (ucc *UseCaseContainer) producerAuthListByPeriodRawUC() (any, error) {
-	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditTraceRepo)
+	authAuditRepoInst, err := container.GetInstance[domain.AuthAuditRepository](InstanceAuthAuditRepo)
 	if err != nil {
-		return nil, errs.NewContainerError(ucc.GetName(), "provider: retrieve instance failed", err)
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthAuditRepo), err)
 	}
 
 	return trace.NewAuthListByPeriodUseCase("AuthListByPeriodUseCase", usecase.NewAuthListByPeriod(authAuditRepoInst)), nil
+}
+
+func (ucc *UseCaseContainer) producerAuthListByPeriodTraceUC() (any, error) {
+	rawUCInst, err := container.GetInstance[usecase.AuthListByPeriodUseCase](InstanceAuthListByPeriodRawUC)
+	if err != nil {
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthListByPeriodRawUC), err)
+	}
+
+	return trace.NewAuthListByPeriodUseCase("AuthListByPeriodUseCase", rawUCInst), nil
+}
+
+// producerAuthListByPeriodUC сборка финального usecase.AuthListByPeriodUseCase
+func (ucc *UseCaseContainer) producerAuthListByPeriodUC() (any, error) {
+	traceUCInst, err := container.GetInstance[usecase.AuthListByPeriodUseCase](InstanceAuthListByPeriodTraceUC)
+	if err != nil {
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthListByPeriodTraceUC), err)
+	}
+
+	return traceUCInst, nil
 }
 
 func (ucc *UseCaseContainer) producerAuthListByUsernameRawUC() (any, error) {
@@ -63,6 +92,15 @@ func (ucc *UseCaseContainer) producerAuthListByUsernameRawUC() (any, error) {
 	}
 
 	return trace.NewAuthListByUsernameUseCase("AuthListByUsernameUseCase", usecase.NewAuthListByUsername(authAuditRepoInst)), nil
+}
+
+func (ucc *UseCaseContainer) producerAuthListByUsernameTraceUC() (any, error) {
+	rawUCInst, err := container.GetInstance[usecase.AuthListByUsernameUseCase](InstanceAuthListByUsernameRawUC)
+	if err != nil {
+		return nil, errs.NewContainerError(ucc.GetName(), fmt.Sprintf("provider: retrieve instance [%s] failed", InstanceAuthListByUsernameRawUC), err)
+	}
+
+	res, err := trace.NewAuthListByUsernameUseCase("AuthListByUsernameUseCase", rawUCInst)
 }
 
 func (ucc *UseCaseContainer) producerDataAuditRawUC() (any, error) {
